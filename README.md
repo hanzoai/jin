@@ -1,5 +1,7 @@
 # [ARCHIVED] JEPA
 
+[![Open in Hanzo](https://hanzo.app/badges/open-in-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/jin&ref=main&action=open) [![Edit with Hanzo](https://hanzo.app/badges/edit-with-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/jin&ref=main&action=edit)
+
 > **This repository is archived as of 2026-05-12.** See [ARCHIVED.md](ARCHIVED.md)
 > for the rationale. The Hanzo multimodal framework described in `LLM.md` was
 > never built; what shipped here is a set of self-contained I-JEPA / Saccade-JEPA
