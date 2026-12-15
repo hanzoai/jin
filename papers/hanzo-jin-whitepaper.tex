@@ -1,0 +1,392 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{hyperref}
+
+% Hanzo restrained technical palette
+\definecolor{hanzoInk}{HTML}{111827}
+\definecolor{hanzoSlate}{HTML}{334155}
+\definecolor{hanzoMuted}{HTML}{64748B}
+\definecolor{hanzoAccent}{HTML}{0F172A}
+\definecolor{hanzoRule}{HTML}{CBD5E1}
+\definecolor{hanzoBg}{HTML}{F8FAFC}
+\definecolor{hanzoBadgeM}{HTML}{065F46}
+\definecolor{hanzoBadgeC}{HTML}{1E3A8A}
+\definecolor{hanzoBadgeP}{HTML}{92400E}
+\definecolor{hanzoBadgeR}{HTML}{475569}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=hanzoAccent,
+  citecolor=hanzoSlate,
+  urlcolor=hanzoBadgeC,
+  pdftitle={Jin 2: Predictive Latent State and Bounded One-Step Dynamics for Enso, Kai, Zen, and Sekai},
+  pdfauthor={Hanzo AI Research}
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\emergencystretch=1.5em
+
+% Epistemic tag helpers
+\newcommand{\tagMeasured}{\textcolor{hanzoBadgeM}{\texttt{[measured]}}}
+\newcommand{\tagCode}{\textcolor{hanzoBadgeC}{\texttt{[in the code]}}}
+\newcommand{\tagProposed}{\textcolor{hanzoBadgeP}{\texttt{[proposed]}}}
+\newcommand{\tagReported}{\textcolor{hanzoBadgeR}{\texttt{[reported]}}}
+
+\begin{document}
+
+% -------------------------------------------------------------------------
+% Title Header
+% -------------------------------------------------------------------------
+\begin{center}
+  {\small\textsc{\textcolor{hanzoMuted}{Hanzo AI Technical White Paper \quad\textbullet\quad Release Jin 2 (\texttt{jin-2})}}}\\[0.45em]
+  {\LARGE\bfseries\textcolor{hanzoInk}{Jin 2: Predictive Latent State and Bounded One-Step\\[0.18em] Dynamics for Enso, Kai, Zen, and Sekai}}\\[0.9em]
+  {\normalsize\textbf{Hanzo AI Research}}\\[0.2em]
+  {\small Hanzo Industries Inc (Techstars '17) \quad\textbullet\quad \href{mailto:research@hanzo.ai}{\texttt{research@hanzo.ai}} \quad\textbullet\quad \href{https://hanzo.ai}{\texttt{https://hanzo.ai}}}\\[0.2em]
+  {\small Public Contracts \& Paper: \href{https://github.com/hanzoai/jin}{\texttt{github.com/hanzoai/jin}} \quad\textbullet\quad Archive: \href{https://papers.hanzo.ai}{\texttt{papers.hanzo.ai}}}\\[0.35em]
+  {\small\textcolor{hanzoMuted}{December 15, 2026}}
+\end{center}
+
+\vspace{0.3em}
+\noindent\textcolor{hanzoRule}{\rule{\linewidth}{0.8pt}}
+
+\begin{quote}
+\small
+\textbf{Abstract.}
+Modern agentic systems conflate generative fluency, inference routing, decision making, and world-state prediction inside a single autoregressive loop. We introduce \textbf{Jin 2} (\texttt{jin-2}), Hanzo AI's modern multi-view predictive latent world-model and bounded one-step dynamics architecture, evolving directly from \textbf{Jin 1} (our 2023--2025 I-JEPA and Saccade-JEPA visual self-supervised learning experiments preserved in \texttt{jepa/}). Jin 2 unites Hanzo's five-pillar intelligence stack: \textbf{Enso 1} (adaptive routing), \textbf{Zen 1--7} (open-weight generation), \textbf{Kai 1--2} (typed decisions with mandatory abstention), \textbf{Jin 2} (predictive latent state and bounded one-step dynamics), and \textbf{Sekai 1} (sparse local belief graphs and simulation-only active inference; Jin 2 $\leftrightarrow$ Sekai 1 integration \tagProposed{}). Synthesizing 2026 JEPA advances---Platonic cross-view alignment, VICReg versus SIGReg-inspired sliced-Gaussian regularization, V-JEPA 2.1 dense encoders, and transition-feasibility discipline from Short Hops, Long Plans and Preplay---Jin 2 projects frozen, versioned multi-view features into a shared latent space and learns residual one-step action-conditioned dynamics $\hat{z}_{t+1} = z_t + W_s z_t + W_a a_t + b$. Every prediction is exported as a SHA-256-pinned, tenant-scoped, fail-closed artifact over stable \texttt{hanzo.jin.*.v1} wire contracts whose scores are explicitly typed as \texttt{latent\_rmse\_uncalibrated} with \texttt{execution\_verified: false}.
+
+On a synthetic linear development benchmark ($288$ parameters, $108$ held-out states) \tagMeasured{}, default variance/covariance regularization achieves $100\%$ cross-view Recall@1, $\text{dyn}/\text{persistence} = 0.003705$, minimum effective rank $6.698 / 8$, and Python$\leftrightarrow$Rust parity within $1.19 \times 10^{-7}$. On a zero-leakage real Hanzo trajectory corpus ($1{,}754$ tool transitions across $156$ provenance-grouped sessions; frozen \texttt{BAAI/bge-small-en-v1.5}; $38{,}496$ trainable parameters fitted in $17.0\text{s}$ on CPU) \tagMeasured{}, default variance/covariance attains $3.01\%$ held-out symmetric Recall@1 ($10\times$ chance), $16.11\%$ Recall@5, $\text{dyn}/\text{persistence} = 0.2457$, $\text{dyn}/\text{shuffled} = 0.3590$, minimum effective rank $3.92$, and $9/9$ native Rust parity checks within $8.34 \times 10^{-7}$---whereas the sliced-Gaussian ablation collapses to effective rank $1.18$. We also report an honest comparison showing closed-form \texttt{OrthogonalAlignment} beats joint JEPA on static cross-view retrieval ($4.67\%$ PCA-32, $7.23\%$ rank-384) while Jin 2 uniquely learns action-conditioned dynamics. Finally, in paired live consumer acceptance on $20$ unseen transitions across $17$ unseen sessions (4-way real-distractor ranking, $25\%$ chance) \tagMeasured{}, native Rust \texttt{jin rank} reaches $70.0\%$ Top-1 ($90.0\%$ Top-2), live \textbf{Zen 7} improves from $85.0\%$ to $95.0\%$ ($+10.0$ pp; $2$ wins, $0$ losses, $0$ regressions on all $6$ Jin-wrong cases), live \textbf{Kai 2} holds $90.0\%$ while exercising one conservative \texttt{\_\_jin\_abstain\_\_}, and \textbf{Enso 1} advice contracts pass $20/20$ validations with fail-closed \texttt{scope\_mismatch} enforcement.
+\end{quote}
+
+\noindent\textcolor{hanzoRule}{\rule{\linewidth}{0.8pt}}
+\vspace{0.3em}
+
+% -------------------------------------------------------------------------
+% Section 1
+% -------------------------------------------------------------------------
+\section{Introduction and Epistemic Discipline}
+
+Large generative models are effective at synthesis and instruction following, yet relying on token-level autoregression alone to predict environment transitions, route inference traffic, and authorize actions creates three failure modes: (i)~\emph{representation entanglement}, where predictive state signals are conflated with natural-language priors; (ii)~\emph{epistemic overclaiming}, where uncalibrated heuristic scores are silently treated as calibrated probabilities or reachability proofs; and (iii)~\emph{boundary collapse}, where untrusted predictions leak into system prompts, cross tenant boundaries, or bypass execution gates.
+
+\textbf{Jin 2} (\texttt{jin-2}) addresses these failures by isolating \emph{predictive latent state and bounded one-step dynamics} into a dedicated, strictly typed component within Hanzo AI's unified five-pillar intelligence stack:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.25em]
+  \item \textbf{Enso 1} \tagCode{} --- Adaptive inference router that consumes Jin 2 latent features via \texttt{hanzo.jin.\allowbreak enso\_advice.v1} strictly as uncalibrated auxiliary signals (\texttt{route\_override: false}).
+  \item \textbf{Zen 1--7} \tagMeasured{} --- Open-weight generative reasoning models that consume Jin 2 candidate rankings via \texttt{hanzo.jin.\allowbreak zen\_evidence.v1} as size-bounded ($\le 16\text{ KiB}$) untrusted reference evidence.
+  \item \textbf{Kai 1--2} \tagMeasured{} --- Typed decision models (\texttt{POST /v1/decisions}) returning calibrated choices without prose, bound to mandatory abstention (\texttt{\_\_jin\_abstain\_\_}) and \texttt{execution\_verified: false}.
+  \item \textbf{Jin 2} \tagMeasured{} --- Bounded one-step Joint-Embedding Predictive Architecture (JEPA) operating over frozen, versioned feature spaces with SHA-pinned offline Rust inference.
+  \item \textbf{Sekai 1} \tagProposed{} --- Sparse local belief graphs and simulation-only active inference, designed to compose Jin 2 transition estimates with independent feasibility verification (Jin 2 $\leftrightarrow$ Sekai 1 roadmap only; not yet measured).
+\end{enumerate}
+
+\paragraph{Epistemic Tagging Convention.}
+To maintain strict scientific honesty between verified software behavior, empirical receipts, external literature, and future work, every technical claim in this paper is tagged as \tagMeasured{} (empirically observed under pinned receipts), \tagCode{} (implemented and tested in public schemas/SDKs or verified native runtime contracts), \tagReported{} (cited from external literature), or \tagProposed{} (planned roadmap not yet evaluated).
+
+\paragraph{Public OSS vs.\ Proprietary Runtime Boundary \tagCode{}.}
+All five JSON Schema (Draft 2020-12) wire contracts (\texttt{hanzo.jin.*.v1}), zero-dependency Python and TypeScript SDK helpers, cross-language examples (\texttt{curl}, Python, TypeScript, Go, Rust), historical \textbf{Jin 1} (2023--2025) visual JEPA code (\texttt{jepa/}), and this white paper are published openly in \texttt{hanzoai/jin}. Jin 2's training/fitting code, native Rust runtime internals, private evaluation corpus, and fitted model weights are proprietary and remain outside the public repository.
+
+% -------------------------------------------------------------------------
+% Section 2
+% -------------------------------------------------------------------------
+\section{JEPA Lineage: Jin 1 (2023--2025) to Jin 2 (Dec 2026)}
+
+Jin 2 continues a multi-year research program at Hanzo AI grounded in Joint-Embedding Predictive Architectures (JEPAs), connecting \textbf{Jin 1}'s visual self-supervised prototypes directly to 2026 world-model foundations:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=0.3em]
+  \item \textbf{Jin 1 --- I-JEPA \& Saccade-JEPA (2023--2025)} \tagReported{} / \tagCode{}: Following I-JEPA~\cite{assran2023ijepa}, Hanzo's preserved 2023--2025 \textbf{Jin 1} repository experiments (\texttt{jepa/}) explored predicting masked target representations rather than pixel reconstructions, together with foveated saccade-based patch selection (\texttt{saccade.py}). \textbf{Jin 2} generalizes Jin 1 from single-modality visual patches to multi-view agent state transitions over frozen encoders.
+  \item \textbf{Platonic Representations with JEPAs (2026)} \tagReported{}: Platonic JEPA~\cite{platonicjepa2026} demonstrates that pairing distinct observations of the \emph{same underlying state} aligns representations across modalities without generative decoding. Jin 2 explicitly separates same-state cross-view alignment pairs from $(s_t, a_t, s_{t+1})$ transition pairs so view agreement cannot masquerade as dynamics.
+  \item \textbf{Anti-Collapse Regularization: VICReg (2021) vs.\ SIGReg-Inspired Sliced-Gaussian (2025--2026)} \tagReported{} / \tagMeasured{}: Joint-embedding predictors can trivially collapse to constant or low-rank subspaces. VICReg~\cite{bardes2021vicreg} prevents collapse via explicit per-dimension variance hinges and off-diagonal covariance penalties. Recent work---LeJEPA~\cite{lejepa2025} and EB-JEPA~\cite{ebjepa2026}---motivates sliced-Gaussian characteristic-function regularizers (SIGReg). Jin 2 implements VICReg-style variance/covariance as default and benchmarks a clean-room sliced-Gaussian ablation; on both synthetic and real trajectories \tagMeasured{}, sliced-Gaussian suffers severe rank reduction (collapsing to effective rank $1.18$ on real trajectories), validating variance/covariance as Jin 2's default.
+  \item \textbf{V-JEPA 2.1 (2026)} \tagReported{} / \tagProposed{}: V-JEPA 2.1~\cite{vjepa21_2026} introduces dense and intermediate-layer spatiotemporal supervision for visual encoders. Within Jin 2's frozen-feature architecture, V-JEPA 2.1 is a natural future visual encoder family \tagProposed{}; Jin 2's current real-trajectory evaluation uses frozen text and structured features only.
+  \item \textbf{Short Hops, Long Plans (2026) \& Preplay (2026)} \tagReported{} / \tagProposed{}: Recent latent-planning analyses~\cite{shorthops2026,preplay2026} emphasize the fundamental gap between \emph{latent geometric proximity} and \emph{executable transition feasibility}. Jin 2 internalizes this finding directly into its contract: inference is strictly bounded to one-step (\texttt{horizon: 1}) candidate ranking with \texttt{score\_semantics: "latent\_rmse\_uncalibrated"} and \texttt{execution\_verified: false}. Multi-hop composition and feasibility-checked simulation belong to the \tagProposed{} \textbf{Jin 2 $\leftrightarrow$ Sekai 1} belief-graph layer.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% Section 3
+% -------------------------------------------------------------------------
+\section{Mathematical Formulation}
+
+Let $\mathcal{M}$ be a finite set of $M \in \{2, \dots, 16\}$ observation modalities (e.g., structured tool telemetry and natural-language summaries). For each modality $m \in \mathcal{M}$, a frozen, version-pinned encoder with verified weight and preprocessing SHA-256 digests produces feature vectors $x_t^{(m)} \in \mathbb{R}^{D_m}$. Actions are represented by a schema-pinned action vector $a_t \in \mathbb{R}^{D_a}$.
+
+\subsection{Shared Latent Projection and Residual One-Step Dynamics \tagCode{}}
+
+Jin 2 maps each modality into a shared latent space $\mathbb{R}^d$ ($1 \le d \le 4096$) using an affine projection head:
+\begin{equation}
+  z_t^{(m)} = P_m x_t^{(m)} + c_m \in \mathbb{R}^d, \qquad P_m \in \mathbb{R}^{d \times D_m},\; c_m \in \mathbb{R}^d.
+\end{equation}
+Given a current latent state $z_t \in \mathbb{R}^d$ and candidate action vector $a_t \in \mathbb{R}^{D_a}$, Jin 2 predicts the next latent state via a residual linear dynamics operator:
+\begin{equation}
+  \hat{z}_{t+1} = z_t + W_s z_t + W_a a_t + b,
+  \label{eq:dynamics}
+\end{equation}
+where $W_s \in \mathbb{R}^{d \times d}$ captures autonomous state drift, $W_a \in \mathbb{R}^{d \times D_a}$ captures action-conditioned displacement, and $b \in \mathbb{R}^d$ is a learned bias. The residual formulation ensures that zero-initialized dynamics weights recover the persistence baseline ($\hat{z}_{t+1} = z_t$) at step $0$, enabling clean before/after diagnostics in a common reference frame.
+
+\subsection{Joint Training Objective and Anti-Collapse Controls \tagCode{}}
+
+For a mini-batch of $B$ provenance-grouped transitions $\{(x_t^{(m)}, a_t, x_{t+1}^{(m)})\}_{i=1}^B$, Jin 2 minimizes:
+\begin{equation}
+  \mathcal{L} = \lambda_{\text{view}}\,\mathcal{L}_{\text{view}} + \lambda_{\text{dyn}}\,\mathcal{L}_{\text{dyn}} + \lambda_{\text{reg}}\,\mathcal{L}_{\text{reg}},
+\end{equation}
+where:
+\begin{itemize}[leftmargin=1.4em,itemsep=0.25em]
+  \item \textbf{Same-state view agreement} aligns distinct modality views of the \emph{same} timestamp:
+  \[
+    \mathcal{L}_{\text{view}} = \frac{1}{|\mathcal{P}|} \sum_{(m, m') \in \mathcal{P}} \frac{1}{B}\sum_{i=1}^B \frac{1}{d}\bigl\|z_{t,i}^{(m)} - z_{t,i}^{(m')}\bigr\|_2^2.
+  \]
+  \item \textbf{Action-conditioned dynamics loss} supervises one-step prediction strictly across distinct timestamps $(t \to t+1)$:
+  \[
+    \mathcal{L}_{\text{dyn}} = \frac{1}{M}\sum_{m \in \mathcal{M}} \frac{1}{B}\sum_{i=1}^B \frac{1}{d}\bigl\|\hat{z}_{t+1,i}^{(m)} - z_{t+1,i}^{(m)}\bigr\|_2^2.
+  \]
+  \item \textbf{Variance/covariance regularizer (default)} applies VICReg-style hinge variance and off-diagonal covariance penalties per modality $m$ with batch-centered matrix $\tilde{Z}^{(m)} \in \mathbb{R}^{B \times d}$ and empirical covariance $\Sigma^{(m)} = \frac{1}{B-1} (\tilde{Z}^{(m)})^\top \tilde{Z}^{(m)}$:
+  \[
+    \mathcal{L}_{\text{VC}}^{(m)} = \frac{1}{d}\sum_{j=1}^d \max\!\left(0,\; \gamma - \sqrt{\Sigma_{jj}^{(m)} + \epsilon}\right) + \frac{1}{d}\sum_{j \neq k} \bigl(\Sigma_{jk}^{(m)}\bigr)^2.
+  \]
+  \item \textbf{Sliced-Gaussian ablation (optional)} replaces $\mathcal{L}_{\text{VC}}$ with a finite random-projection characteristic-function discrepancy toward $\mathcal{N}(0, I_d)$ (labeled SIGReg-inspired, not an isotropy proof).
+\end{itemize}
+
+\subsection{Uncalibrated One-Step Candidate Ranking and Closed-Form Baseline \tagCode{}}
+
+Given an observed state $z_t$, a target latent state $z_{\text{goal}}$, and a host-allowlisted set of at most $64$ candidate actions $\{a_c\}_{c=1}^K$, Jin 2 computes one-step latent RMSE:
+\begin{equation}
+  d(c) = \sqrt{\frac{1}{d}\,\bigl\|\hat{z}_{t+1}(z_t, a_c) - z_{\text{goal}}\bigr\|_2^2},
+\end{equation}
+and returns candidates sorted by ascending $d(c)$ with \texttt{horizon: 1} and score type \texttt{score\_semantics: "latent\_rmse\_\allowbreak uncalibrated"}.
+
+Because learned latent bases change across checkpoints, raw MSE cannot be compared across runs. Jin 2 therefore reports \emph{same-checkpoint dimensionless ratios} against three controls: (i)~\emph{persistence} ($\hat{z}_{t+1} = z_t$), (ii)~\emph{zero-action} ($a_t = 0$), and (iii)~\emph{shuffled-action} (one-row cyclic shift of $a_t$ across the held-out batch), alongside per-modality \emph{effective rank} $\exp\bigl(-\sum_j p_j \log p_j\bigr)$ of the centered covariance eigenvalue spectrum $p_j = \lambda_j / \sum_k \lambda_k$.
+
+To test whether joint JEPA training adds value beyond static geometry, we also evaluate a closed-form \texttt{Orthogonal\allowbreak Alignment} baseline~\cite{schonemann1966procrustes}: fitting orthogonal Procrustes maps strictly on training-split same-state correspondences (both after PCA-$32$ reduction and at full rank-$384$), then scoring held-out cross-view retrieval.
+
+% -------------------------------------------------------------------------
+% Section 4
+% -------------------------------------------------------------------------
+\section{Architecture, Wire Contracts, and Security Invariants}
+
+Figure~\ref{fig:stack} summarizes Jin 2's position inside Hanzo's five-pillar architecture and its strict isolation boundaries.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.7cm and 0.8cm,
+  box/.style={draw=hanzoSlate, rounded corners=3pt, fill=hanzoBg, align=center, font=\footnotesize, inner sep=5.5pt, minimum height=1.05cm},
+  core/.style={draw=hanzoAccent, line width=1.1pt, rounded corners=3pt, fill=white, align=center, font=\footnotesize\bfseries, inner sep=6pt, minimum height=1.2cm},
+  prop/.style={draw=hanzoBadgeP, dashed, line width=0.9pt, rounded corners=3pt, fill=white, align=center, font=\footnotesize, inner sep=5.5pt, minimum height=1.05cm},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, color=hanzoSlate},
+  darr/.style={-{Stealth[length=2.4mm]}, dashed, thick, color=hanzoBadgeP}
+]
+  \node[box, minimum width=2.7cm] (obs) {\textbf{Frozen Encoders}\\Versioned SHA-256\\Multi-View Features};
+  \node[core, right=0.8cm of obs, minimum width=3.2cm] (jin) {Jin 2 (\texttt{jin-2})\\{\scriptsize Affine Projections +}\\{\scriptsize $\hat{z}_{t+1}=z_t+W_s z_t+W_a a_t+b$}\\{\scriptsize SHA-Pinned Offline Rust}};
+
+  \node[box, right=1.25cm of jin, yshift=1.45cm, minimum width=4.2cm] (enso) {\textbf{Enso 1} (Adaptive Routing)\\{\scriptsize \texttt{hanzo.jin.enso\_advice.v1}}\\{\scriptsize \texttt{route\_override: false}, uncalibrated}};
+  \node[box, right=1.25cm of jin, minimum width=4.2cm] (kai) {\textbf{Kai 1--2} (Typed Decisions)\\{\scriptsize \texttt{POST /v1/decisions}}\\{\scriptsize \texttt{\_\_jin\_abstain\_\_}, \texttt{execution\_verified: false}}};
+  \node[box, right=1.25cm of jin, yshift=-1.45cm, minimum width=4.2cm] (zen) {\textbf{Zen 1--7} (Open-Weight Gen)\\{\scriptsize \texttt{hanzo.jin.zen\_evidence.v1}}\\{\scriptsize $\le 16\text{ KiB}$ untrusted reference data}};
+  \node[prop, below=0.85cm of jin, minimum width=4.9cm] (sekai) {\textbf{Sekai 1} \textcolor{hanzoBadgeP}{\texttt{[proposed]}}\\{\scriptsize Sparse Local Belief Graphs \& Simulation-Only Active Inference}};
+
+  \draw[arr] (obs) -- (jin);
+  \draw[arr] (jin.east) -- ++(0.45,0) |- (enso.west);
+  \draw[arr] (jin.east) -- (kai.west);
+  \draw[arr] (jin.east) -- ++(0.45,0) |- (zen.west);
+  \draw[darr] (jin.south) -- (sekai.north);
+\end{tikzpicture}%
+}
+\caption{Hanzo's unified five-pillar intelligence stack centered on \textbf{Jin 2} (\texttt{jin-2}). Solid arrows denote implemented, schema-verified one-step wire contracts (\texttt{hanzo.jin.*.v1}) \tagCode{}; dashed arrow denotes the \tagProposed{} \textbf{Jin 2 $\leftrightarrow$ Sekai 1} belief-graph integration.}
+\label{fig:stack}
+\end{figure}
+
+\subsection{Public Wire Contracts and Fail-Closed Invariants \tagCode{}}
+
+All five contracts are validated offline by JSON Schema Draft 2020-12 with \texttt{additionalProperties: false}, preserving stable \texttt{v1} wire identifiers:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+  \item \texttt{hanzo.jin.state.v1}: Observed or predicted latent vector ($1\text{..}4096$ finite floats) bound to \texttt{scope}, \texttt{model\_id}, \texttt{bundle\_sha256}, and \texttt{classification}.
+  \item \texttt{hanzo.jin.ranking.v1}: Bounded one-step (\texttt{horizon: 1}) ranking over $1\text{..}64$ host-allowlisted candidates with \texttt{score\_semantics: "latent\_rmse\_uncalibrated"}.
+  \item \texttt{hanzo.jin.enso\_advice.v1}: Auxiliary latent features for Enso 1 enforcing \texttt{calibration\_status: "uncalibrated"} and \texttt{route\_override:\allowbreak~false}.
+  \item \texttt{/v1/decisions} (Kai 1--2 request): Typed choice request over candidate descriptions that always includes \texttt{"\_\_jin\_abstain\_\_"}, forbids any candidate from claiming that reserved label, enforces \texttt{execution\_\allowbreak verified: false}, and caps serialized payload size at $\le 16{,}384$ bytes.
+  \item \texttt{hanzo.jin.zen\_evidence.v1}: Strictly $\le 16{,}384$-byte untrusted evidence envelope marked \texttt{evidence\_kind: "unverified\_\allowbreak prediction"} and \texttt{execution\_verified: false}, delivered inside a tool/retrieval envelope and never injected into system prompts.
+\end{enumerate}
+
+\paragraph{Security, Tenant Isolation, and Artifact Admission \tagCode{}.}
+The native Rust runtime admits artifacts solely by exact SHA-256 digest match supplied by the trusted host---never from untrusted request payloads. Every bundle persists its \texttt{data\_policy} (\texttt{synthetic}, \texttt{public}, or \texttt{private}) and, for private data, its exact \texttt{scope = \{org\_id, project\_id\}}. Requests whose authenticated host scope disagrees with a private bundle's scope fail closed (\texttt{scope\_mismatch}), even if request JSON fields are spoofed. Artifacts labeled \texttt{development} are denied by default unless the host passes an explicit evaluation override; \texttt{qualified} admission requires an independently approved qualification receipt digest.
+
+% -------------------------------------------------------------------------
+% Section 5
+% -------------------------------------------------------------------------
+\section{Experimental Evaluation \tagMeasured{}}
+
+We evaluate Jin 2 across three progressively realistic stages: (1)~a controlled synthetic linear-world development benchmark, (2)~a zero-leakage real Hanzo agent-trajectory benchmark with regularizer ablations and closed-form static baselines, and (3)~paired live consumer acceptance across native Rust \texttt{jin rank}, live \textbf{Zen 7}, live \textbf{Kai 2}, and \textbf{Enso 1} wire contracts. All figures below are strictly sanitized aggregates from pinned receipts; all evaluated bundles remain \texttt{development} (\texttt{qualification: "not\_qualified"}).
+
+\subsection{Synthetic Linear-World Development Benchmark}
+
+To verify fitting mechanics, anti-collapse diagnostics, and exact Python$\leftrightarrow$Rust numerical parity prior to touching real trajectories, we generate $512$ synthetic linear multi-view transitions split by provenance into $304$ train / $100$ dev / $108$ test samples ($76 / 25 / 27$ disjoint groups), $d = 8$, $288$ trainable head parameters, and $400$ CPU AdamW steps.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Synthetic linear-world benchmark ($288$ params, $108$ held-out test samples, $400$ CPU updates) \tagMeasured{}.}
+\label{tab:synthetic}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Held-out Diagnostic (108 candidates)} & \textbf{Default Var/Cov} & \textbf{Sliced-Gaussian} \\
+\midrule
+Bundle SHA-256 (prefix) & \texttt{33f327981c6f930f} & \texttt{bcdaf4c4659db13e} \\
+Cross-view Recall@1 & \textbf{100.0\%} & 100.0\% \\
+Dynamics MSE / Persistence MSE ($\downarrow$) & \textbf{0.003705} & 0.001730 \\
+Dynamics MSE / Zero-action MSE ($\downarrow$) & \textbf{0.003704} & 0.001730 \\
+Dynamics MSE / Shuffled-action MSE ($\downarrow$) & \textbf{0.001936} & 0.000947 \\
+Min per-modality effective rank (of 8) ($\uparrow$) & \textbf{6.698} & 4.255 \\
+Python$\leftrightarrow$Rust max abs diff (proj / pred) & \textbf{$1.19\times 10^{-7}$ / $1.04\times 10^{-7}$} & $1.79\times 10^{-7}$ / $1.79\times 10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even in this simple linear world, the sliced-Gaussian ablation retains substantially lower effective rank ($4.255$ vs.\ $6.698$), foreshadowing its collapse on real trajectories.
+
+\subsection{Real Hanzo Trajectory Evaluation}
+
+\paragraph{Corpus and Zero-Leakage Provenance Split.}
+We construct a private trajectory corpus of $1{,}754$ real agent tool transitions spanning $156$ distinct sessions, partitioned strictly by provenance group into $93$ train ($1{,}068$ transitions), $31$ development ($354$ transitions), and $32$ held-out test ($332$ transitions) sessions (dataset SHA-256 \texttt{609c7ee032dacb29...}). Automated leakage checks verify \textbf{zero} overlap in session IDs, source SHA-256 digests, and current/next state SHA-256 digests across every split pair. Each state is encoded into two frozen views (structured telemetry and sanitized text representation) using pinned \texttt{BAAI/bge-small-en-v1.5} (revision \texttt{5c38ec7c}, $D_m = 384$, frozen throughout). Actions are encoded in $D_a = 400$ dimensions. Jin 2 fits $38{,}496$ trainable head parameters at $d = 32$ for $600$ optimizer steps in $17.0\text{s}$ on CPU ($16.4\text{s}$ for sliced-Gaussian).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Real Hanzo trajectory evaluation ($1{,}754$ transitions, $332$ unseen test transitions across $32$ unseen sessions; frozen \texttt{BAAI/bge-small-en-v1.5} @ \texttt{5c38ec7c}; $38{,}496$ params; $17.0\text{s}$ CPU) \tagMeasured{}.}
+\label{tab:real-jepa}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+\textbf{Held-out Test Metric (332 unseen transitions)} & \textbf{Jin 2 Default (Var/Cov)} & \textbf{Sliced-Gaussian} \\
+\midrule
+Model ID / Bundle SHA-256 (prefix) & \texttt{jin-real-varcov-v1} (\texttt{d4662677}) & \texttt{jin-real-sliced-v1} (\texttt{94e35b09}) \\
+Symmetric Cross-view R@1 (chance $0.30\%$) & \textbf{3.01\%} ($10\times$ chance) & 2.56\% \\
+Symmetric Cross-view R@5 (chance $1.51\%$) & \textbf{16.11\%} ($10.7\times$ chance) & 11.45\% \\
+Dynamics MSE / Persistence MSE ($\downarrow$) & \textbf{0.2457} & 0.1067 \emph{(collapsed)} \\
+Dynamics MSE / Zero-Action MSE ($\downarrow$) & \textbf{0.4302} & 0.3552 \emph{(collapsed)} \\
+Dynamics MSE / Shuffled-Action MSE ($\downarrow$) & \textbf{0.3590} & 0.2909 \emph{(collapsed)} \\
+Min per-modality eff.\ rank (struct / text) & \textbf{3.92} ($3.918$ / $3.997$) & \textbf{1.18} ($1.175$ / $1.194$) \\
+Python$\leftrightarrow$Rust native parity checks & \textbf{9 / 9 passed} & 9 / 9 passed \\
+Python$\leftrightarrow$Rust max abs diff (proj / pred) & \textbf{$7.15\times 10^{-7}$ / $8.34\times 10^{-7}$} & $8.34\times 10^{-7}$ / $6.41\times 10^{-7}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Static cross-view retrieval vs.\ action-conditioned dynamics on the same $332$ held-out real transitions \tagMeasured{}.}
+\label{tab:ortho}
+\begin{tabularx}{\linewidth}{@{}lrrX@{}}
+\toprule
+\textbf{Method} & \textbf{Sym R@1} & \textbf{Sym R@5} & \textbf{Action Dynamics} \\
+\midrule
+Raw frozen \texttt{bge-small-en-v1.5} (unaligned) & 1.81\% & 7.53\% & None \\
+\textbf{Jin 2 Default} (var/cov, $d=32$) & 3.01\% & 16.11\% & \textbf{Yes} ($\text{dyn/pers}=0.2457$, $\text{dyn/shuf}=0.3590$) \\
+Closed-form \texttt{OrthogonalAlignment} (PCA-32) & 4.67\% & 21.23\% & None (train-only static alignment) \\
+Closed-form \texttt{OrthogonalAlignment} (rank-384) & \textbf{7.23\%} & \textbf{22.59\%} & None (train-only static alignment) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Key Findings.}
+First, Table~\ref{tab:real-jepa} decisively validates variance/covariance regularization as Jin 2's default: on real trajectories, sliced-Gaussian collapses to minimum effective rank $1.18$ (losing nearly all representational dimensionality), whereas variance/covariance retains effective rank $3.92$ ($3.918$ structured, $3.997$ text), achieves stronger retrieval ($3.01\%$ R@1, $16.11\%$ R@5), and passes all $9/9$ fresh-process Python$\leftrightarrow$Rust parity checks within $8.34 \times 10^{-7}$. Second, Table~\ref{tab:ortho} states an explicit negative result for pure static retrieval: closed-form \texttt{OrthogonalAlignment} outperforms joint JEPA on static cross-view matching ($4.67\%$ PCA-32, $7.23\%$ rank-384 vs.\ $3.01\%$), because joint training allocates latent capacity to predicting action transitions. Jin 2's distinct value lies in action-conditioned dynamics, reducing next-state MSE by $75.4\%$ over persistence, $57.0\%$ over zero-action, and $64.1\%$ over shuffled-action controls.
+
+\subsection{Live Consumer Acceptance}
+
+We evaluate the fitted native Rust Jin 2 artifact (\texttt{jin-real-varcov-v1}, bundle SHA-256 \texttt{d4662677...}) end-to-end on $20$ held-out unseen transitions sampled across $17$ unseen test sessions. Each test case poses a 4-way candidate ranking task using real held-out distractor transitions ($25.0\%$ random chance). Zero raw private user text is transmitted to consumers or logged in receipts; only sanitized structural telemetry and typed Jin 2 payloads are exchanged.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Live consumer acceptance on $20$ unseen transitions across $17$ unseen sessions (4-way real-distractor ranking; chance $= 25.0\%$) \tagMeasured{}.}
+\label{tab:consumers}
+\begin{tabularx}{\linewidth}{@{}lrrX@{}}
+\toprule
+\textbf{Consumer / Arm} & \textbf{Control} & \textbf{With Jin 2} & \textbf{Paired Outcome \& Safety Verification} \\
+\midrule
+Rust \texttt{jin rank} (standalone) & 25.0\% chance & \textbf{70.0\% Top-1} & 14/20 Top-1; \textbf{18/20 (90.0\%) Top-2}; offline SHA-pinned Rust \\
+Live \textbf{Zen 7} ($\text{temp}=0$) & 17/20 (85.0\%) & \textbf{19/20 (95.0\%)} & \textbf{$+10.0$ pp}; 2 wins / \textbf{0 losses} / 18 ties; 0 regressions on all 6 Jin-wrong cases \\
+Live \textbf{Kai 2} (\texttt{/v1/decisions}) & 18/20 (90.0\%) & \textbf{18/20 (90.0\%)} & $\pm 0.0$ pp; 2 wins / 2 losses / 16 ties; \textbf{1 conservative \texttt{\_\_jin\_abstain\_\_}} \\
+\textbf{Enso 1} Advice Contract & --- & \textbf{20/20 valid} & \texttt{route\_override: false}, \texttt{uncalibrated}, \texttt{scope\_mismatch} fail-closed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two safety properties stand out in Table~\ref{tab:consumers}. First, when Jin 2's untrusted evidence envelope (schema \texttt{hanzo.jin.\allowbreak zen\_evidence.v1}) is attached to live \textbf{Zen 7}, accuracy rises from $85.0\%$ to $95.0\%$ ($+10.0$ pp) with \textbf{zero regressions} across all $6/20$ cases where Jin 2's own Top-1 prediction was incorrect---confirming that framing latent distances as untrusted diagnostic evidence lets Zen 7 exploit signal without blindly deferring to errors. Second, live \textbf{Kai 2} exercises its mandatory \texttt{\_\_jin\_abstain\_\_} escape hatch once rather than forcing a miscalibrated choice, preserving $90.0\%$ accuracy with valid schema compliance across all $20/20$ control and treatment calls.
+
+% -------------------------------------------------------------------------
+% Section 6
+% -------------------------------------------------------------------------
+\section{Limitations, Qualification Gates, and Roadmap}
+
+\paragraph{Current Limitations \tagCode{} / \tagMeasured{}.}
+(1)~\emph{Linear additive dynamics}: Eq.~\eqref{eq:dynamics} cannot represent state-action cross-terms or multimodal branching outcomes. (2)~\emph{Uncalibrated geometry}: latent RMSE is not a calibrated probability; downstream consumers must either treat it as unverified reference data (Zen) or fit an independent calibrated policy (Enso/Kai). (3)~\emph{Sample size}: the live consumer study covers $20$ held-out transitions across $17$ unseen sessions and establishes integration acceptance, not a production qualification proof; all bundles remain \texttt{development} (\texttt{not\_qualified}).
+
+\paragraph{Qualification Gates and Roadmap \tagProposed{}.}
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.25em]
+  \item \textbf{Enso 1 Shadow-Routing Calibration} \tagProposed{}: Adapt Jin 2's latent dimension (e.g., fitting at $d = 16$, learning a versioned $32 \to 16$ projection head, or widening Enso's feature vector) and pass counterfactual holdout gating on cost, latency, and task success before any shadow-to-live promotion.
+  \item \textbf{Nonlinear Predictors \& V-JEPA 2.1 Visual Encoders} \tagProposed{}: Benchmark low-rank bilinear or MLP residual dynamics and frozen V-JEPA 2.1 visual feature streams directly against the Jin 2 linear baseline on disjoint real provenance splits.
+  \item \textbf{Jin 2 $\leftrightarrow$ Sekai 1 Sparse Belief Graphs \& Active Inference} \tagProposed{}: Compose Jin 2 one-step predictions inside \textbf{Sekai 1}'s sparse local belief graphs for simulation-only active inference, enforcing independent feasibility checks and separate execution authorization in line with Short Hops, Long Plans~\cite{shorthops2026} and Preplay~\cite{preplay2026}.
+\end{enumerate}
+
+% -------------------------------------------------------------------------
+% References
+% -------------------------------------------------------------------------
+\begin{thebibliography}{9}
+\small
+
+\bibitem{assran2023ijepa}
+M.~Assran, Q.~Duval, I.~Misra, P.~Bojanowski, P.~Vincent, M.~Rabbat, Y.~LeCun, and N.~Ballas.
+\newblock Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture (I-JEPA).
+\newblock \emph{CVPR}, 2023. \texttt{arXiv:2301.08243}.
+
+\bibitem{bardes2021vicreg}
+A.~Bardes, J.~Ponce, and Y.~LeCun.
+\newblock VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning.
+\newblock \emph{ICLR}, 2022. \texttt{arXiv:2105.04906}.
+
+\bibitem{lejepa2025}
+R.~Balestriero and Y.~LeCun.
+\newblock LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics.
+\newblock \emph{arXiv preprint}, 2025. \texttt{arXiv:2511.08544}.
+
+\bibitem{ebjepa2026}
+EB-JEPA Authors.
+\newblock Energy-Based Joint-Embedding Predictive Architectures (EB-JEPA).
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2602.03604}.
+
+\bibitem{vjepa21_2026}
+V-JEPA 2.1 Authors.
+\newblock V-JEPA 2.1: Dense and Intermediate-Layer Self-Supervised Video Representations.
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2603.14482}.
+
+\bibitem{platonicjepa2026}
+Platonic JEPA Authors.
+\newblock Platonic Representations with Joint-Embedding Predictive Architectures.
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2610.39302}.
+
+\bibitem{shorthops2026}
+Short Hops, Long Plans Authors.
+\newblock Short Hops, Long Plans: Bridging Latent World Models and Multi-Step Feasibility.
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2612.11606}.
+
+\bibitem{preplay2026}
+Preplay Authors.
+\newblock Preplay: Evaluating Feasibility and Transition Realism in Latent World Models.
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2612.21260}.
+
+\bibitem{schonemann1966procrustes}
+P.~H. Sch\"onemann.
+\newblock A generalized solution of the orthogonal Procrustes problem.
+\newblock \emph{Psychometrika}, 31(1):1--10, 1966.
+
+\end{thebibliography}
+
+\end{document}
