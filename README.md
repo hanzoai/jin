@@ -4,7 +4,7 @@
 
 > **Model Card:** [`MODEL_CARD.md`](./MODEL_CARD.md) · **White Paper (PDF):** [`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf) ([LaTeX](./papers/hanzo-jin-whitepaper.tex)) · **Hanzo Research Papers:** [papers.hanzo.ai](https://papers.hanzo.ai)
 
-**Jin 2** (`jin-2`) is Hanzo AI's modern multi-view predictive latent world-model and bounded one-step dynamics architecture, evolving directly from **Jin 1** (2023–2025 I-JEPA and Saccade-JEPA visual SSL experiments preserved in [`jepa/`](./jepa/)). Jin 2 projects frozen, versioned multi-view observations into a coordinate-bound latent space, predicts one-step action-conditioned transitions ($\hat{z}_{t+1} = z_t + W_s z_t + W_a a_t + b$), and passes strictly typed, uncalibrated evidence to **Enso 1** (adaptive routing), **Kai 1–2** (typed decisions with abstention), and **Zen 1–7** (open-weight generation) via `https://api.hanzo.ai`.
+**Jin 2** (`jin-2`) is Hanzo AI's modern multi-view predictive latent world-model and bounded one-step dynamics architecture, evolving directly from **Jin 1** (2023–2025 I-JEPA and Saccade-JEPA visual SSL experiments preserved in [`jepa/`](./jepa/)). Jin 2 projects frozen, versioned multi-view observations into a coordinate-bound latent space, predicts one-step action-conditioned transitions ($\hat{z}_{t+1} = z_t + W_s z_t + W_a a_t + b$), and passes strictly typed, uncalibrated evidence to **Enso 1** (adaptive routing), **Kai 2** (typed decisions with abstention), and **Zen 7** (open-weight generation, [`huggingface.co/zenlm`](https://huggingface.co/zenlm)) via `https://api.hanzo.ai`.
 
 This public repository contains the open-source **JSON Schemas** (`hanzo.jin.*.v1`), zero-dependency **Python and TypeScript SDK helpers**, runnable **examples** (`curl`, Python, TypeScript, Go, Rust), the **[Jin 2 Model Card](MODEL_CARD.md)**, and the **[Jin 2 White Paper](papers/hanzo-jin-whitepaper.pdf)**. Jin 2's training/fitting code, native Rust runtime internals, and fitted weights are proprietary and live outside this repository.
 
@@ -15,12 +15,12 @@ This public repository contains the open-source **JSON Schemas** (`hanzo.jin.*.v
 ```text
 Observed State ──▶ Jin 2 (predictive latent state & bounded one-step JEPA dynamics)
                       ├──▶ Enso 1:  hanzo.jin.enso_advice.v1 (uncalibrated, route_override: false)
-                      ├──▶ Kai 1–2: POST https://api.hanzo.ai/v1/decisions (__jin_abstain__, execution_verified: false)
-                      ├──▶ Zen 1–7: POST https://api.hanzo.ai/v1/chat/completions (untrusted <= 16 KiB reference JSON)
+                      ├──▶ Kai 2:   POST https://api.hanzo.ai/v1/decisions (__jin_abstain__, execution_verified: false)
+                      ├──▶ Zen 7:   POST https://api.hanzo.ai/v1/chat/completions (untrusted <= 16 KiB reference JSON)
                       └──▶ Sekai 1: sparse local belief graphs & simulation-only active inference [proposed]
 ```
 
-- **Lineage (`Jin 1 → Jin 2`):** **Jin 1** (2023–2025, [`jepa/`](./jepa/)): I-JEPA and Saccade-JEPA visual self-supervised learning experiments → **Jin 2** (Dec 2026): modern multi-view predictive latent world model synthesizing 2026 JEPA advances—Platonic cross-view alignment, VICReg vs. SIGReg-inspired sliced-Gaussian regularization, V-JEPA 2.1 dense encoders (`[proposed]`), and transition-feasibility discipline from Short Hops, Long Plans and Preplay—uniting **Enso 1 · Zen 1–7 · Kai 1–2 · Jin 2 · Sekai 1** (with `Jin 2 ↔ Sekai 1` explicitly `[proposed]`).
+- **Lineage (`Jin 1 → Jin 2`):** **Jin 1** (2023–2025, [`jepa/`](./jepa/)): I-JEPA and Saccade-JEPA visual self-supervised learning experiments → **Jin 2** (Dec 2026): modern multi-view predictive latent world model synthesizing 2026 JEPA advances—Platonic cross-view alignment, VICReg vs. SIGReg-inspired sliced-Gaussian regularization, V-JEPA 2.1 dense encoders (`[proposed]`), and transition-feasibility discipline from Short Hops, Long Plans and Preplay—alongside distinct models **Enso 1**, **Zen 7** ([`huggingface.co/zenlm`](https://huggingface.co/zenlm)), **Kai 2**, and **Sekai 1** (with `Jin 2 ↔ Sekai 1` explicitly `[proposed]`).
 - **Core invariants (`[in the code]`):**
   - **Uncalibrated scores:** `score_semantics: "latent_rmse_uncalibrated"` — diagnostic latent RMSE, never a probability or reachability proof.
   - **No silent overrides:** `route_override: false` and `calibration_status: "uncalibrated"` on Enso 1 advice.
@@ -156,5 +156,5 @@ Earlier **Jin 1** (2023–2025) I-JEPA and Saccade-JEPA self-supervised visual l
 ## Support & License
 
 - **License:** [MIT](LICENSE) for public schemas, SDK helpers, and examples; see [MODEL_CARD.md](MODEL_CARD.md) for Jin 2 model/runtime terms.
-- **White Paper:** [`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf) · **Research Archive:** [papers.hanzo.ai](https://papers.hanzo.ai)
+- **White Paper:** [`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf) · **Research Archive:** [papers.hanzo.ai](https://papers.hanzo.ai) · **Zen Open Weights:** [huggingface.co/zenlm](https://huggingface.co/zenlm)
 - **Docs:** [docs.hanzo.ai](https://docs.hanzo.ai) · **Status:** [status.hanzo.ai](https://status.hanzo.ai) · **Contact:** [dev@hanzo.ai](mailto:dev@hanzo.ai)

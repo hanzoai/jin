@@ -35,8 +35,8 @@ Hanzo separates adaptive routing, open-weight generation, calibrated typed judgm
 | Pillar | Role | Status & Jin 2 Wire Surface |
 |---|---|---|
 | **Enso 1** | Adaptive inference routing | `[in the code]` Consumes `hanzo.jin.enso_advice.v1` as uncalibrated auxiliary features (`route_override: false`, `calibration_status: "uncalibrated"`) |
-| **Zen 1–7** | Open-weight generative reasoning & synthesis | `[measured]` Consumes `hanzo.jin.zen_evidence.v1` (`<= 16 KiB`) as untrusted reference data via `POST https://api.hanzo.ai/v1/chat/completions` |
-| **Kai 1–2** | Calibrated typed decisions (no prose) with abstention | `[measured]` Consumes Jin 2 rankings via `POST https://api.hanzo.ai/v1/decisions` with mandatory `__jin_abstain__` and `execution_verified: false` |
+| **Zen 7** ([`huggingface.co/zenlm`](https://huggingface.co/zenlm)) | Open-weight generative reasoning & synthesis | `[measured]` Consumes `hanzo.jin.zen_evidence.v1` (`<= 16 KiB`) as untrusted reference data via `POST https://api.hanzo.ai/v1/chat/completions` |
+| **Kai 2** | Calibrated typed decisions (no prose) with abstention | `[measured]` Consumes Jin 2 rankings via `POST https://api.hanzo.ai/v1/decisions` with mandatory `__jin_abstain__` and `execution_verified: false` |
 | **Jin 2** (`jin-2`) | Predictive latent state & bounded one-step JEPA dynamics | `[measured]` Produces `hanzo.jin.state.v1` and `hanzo.jin.ranking.v1` from frozen, versioned feature spaces |
 | **Sekai 1** | Sparse local belief graphs & simulation-only active inference | `[proposed]` Future roadmap for composing Jin 2 one-step predictions into simulation-only belief graphs (`Jin 2 ↔ Sekai 1`); **not yet measured** |
 
@@ -153,7 +153,7 @@ All five public wire contracts are defined in JSON Schema (Draft 2020-12) using 
 
 ## 6. Limitations, Qualification Status & Roadmap
 
-- **Intended use:** Producing structured, scope-bound one-step latent predictions and passing them cleanly into Enso 1, Kai 1–2, and Zen 1–7 without leaking tenant scope or misrepresenting latent RMSE as probability.
+- **Intended use:** Producing structured, scope-bound one-step latent predictions and passing them cleanly into Enso 1, Kai 2, and Zen 7 without leaking tenant scope or misrepresenting latent RMSE as probability.
 - **Current limitations (`[in the code]`):**
   - One-step residual dynamics are linear and additive (`z_t + W_s z_t + W_a a_t + b`) and cannot represent arbitrary nonlinear state-dependent action interactions.
   - Latent distances are uncalibrated RMSE values in a checkpoint-specific basis.
@@ -169,6 +169,7 @@ All five public wire contracts are defined in JSON Schema (Draft 2020-12) using 
 
 - **Jin 2 White Paper (PDF):** [`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf)
 - **Hanzo Research Papers:** [papers.hanzo.ai](https://papers.hanzo.ai)
+- **Zen Open-Weight Models:** [huggingface.co/zenlm](https://huggingface.co/zenlm)
 - **Canonical API Endpoint:** `https://api.hanzo.ai`
 - **Kai Decision Cookbook:** [github.com/hanzoai/kai](https://github.com/hanzoai/kai)
 - **Documentation:** [docs.hanzo.ai](https://docs.hanzo.ai)
