@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/jin-ranking.v1.schema.json",
+  "title": "Hanzo Jin Candidate Ranking (v1)",
+  "description": "Bounded one-step candidate action ranking ordered by uncalibrated latent RMSE to a target latent state. Distances are diagnostic predictions, not calibrated probabilities or reachability proofs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "model_id",
+    "bundle_sha256",
+    "classification",
+    "score_semantics",
+    "horizon",
+    "candidates"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "hanzo.jin.ranking.v1"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["development", "qualified"]
+    },
+    "score_semantics": {
+      "type": "string",
+      "const": "latent_rmse_uncalibrated"
+    },
+    "horizon": {
+      "type": "integer",
+      "const": 1,
+      "description": "One-step bounded rollout horizon."
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/ranked_candidate"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "predicted_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "scope",
+        "model_id",
+        "bundle_sha256",
+        "classification",
+        "source_id",
+        "kind",
+        "values"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string",
+          "const": "hanzo.jin.state.v1"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "bundle_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["development", "qualified"]
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "kind": {
+          "type": "string",
+          "const": "predicted"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "ranked_candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "distance_to_goal", "predicted_state"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "const": "__jin_abstain__"
+          }
+        },
+        "distance_to_goal": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Uncalibrated latent-space RMSE to the goal state. Not a probability, reachability proof, or value estimate."
+        },
+        "predicted_state": {
+          "$ref": "#/$defs/predicted_state"
+        }
+      }
+    }
+  }
+}

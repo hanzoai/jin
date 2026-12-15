@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/jin-state.v1.schema.json",
+  "title": "Hanzo Jin Latent State (v1)",
+  "description": "Coordinate-bound latent state vector carrying its model identity, artifact digest, tenant scope, and observation/prediction provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "model_id",
+    "bundle_sha256",
+    "classification",
+    "source_id",
+    "kind",
+    "values"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "hanzo.jin.state.v1"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 hex digest of the Jin artifact bundle."
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["development", "qualified"]
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "Identifier of the observation or transition that produced this state."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["observed", "predicted"]
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "number"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  }
+}

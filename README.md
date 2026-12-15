@@ -1,80 +1,143 @@
-# [ARCHIVED] JEPA
+# Hanzo Jin — Public Wire Schemas, SDK & Examples
 
 [![Open in Hanzo](https://hanzo.app/badges/open-in-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/jin&ref=main&action=open) [![Edit with Hanzo](https://hanzo.app/badges/edit-with-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/jin&ref=main&action=edit)
 
-> **This repository is archived as of 2026-05-12.** See [ARCHIVED.md](ARCHIVED.md)
-> for the rationale. The Hanzo multimodal framework described in `LLM.md` was
-> never built; what shipped here is a set of self-contained I-JEPA / Saccade-JEPA
-> research experiments. No successor repo covers the same scope — this line of
-> work is simply discontinued. History and tags are preserved; no changes will
-> be accepted.
+Jin is Hanzo AI's bounded predictive latent architecture. It maps observations into a coordinate-bound latent space, predicts one-step transitions under candidate actions, and hands strict, uncalibrated evidence to **Enso** (routing), **Kai** (typed decisions), and **Zen** (synthesis) via `https://api.hanzo.ai`.
+
+This public repository contains the open-source **JSON Schemas**, zero-dependency **Python and TypeScript SDK helpers**, runnable **examples** (`curl`, Python, TypeScript, Go, Rust), and the [Model Card](MODEL_CARD.md). Jin's training code, runtime internals, and weights are proprietary and live outside this repository.
 
 ---
 
-(Update 6/13/2023) The I-JEPA architecture provides the foundation for self-supervised visual learning. A bittersweet moment for me!
+## Architecture at a Glance
 
-This repository contains my experiments with Joint Embedding Predictive Architectures (JEPAs) and self-supervised learning (SSL). It contains my barebones implementation of [I-JEPA (Image-JEPA)](https://arxiv.org/abs/2301.08243), which is this general architecture applied to the image domain. I've included a variant matching the paper, which uses a ViT and one that uses an energy transformer. The repository name is not perfectly accurate: this repository also contains related SSL implementations like masked autoencoders, including one based on self-distillation.
+```text
+Observed State ──▶ Jin (one-step latent prediction)
+                      ├──▶ Enso: hanzo.jin.enso_advice.v1 (uncalibrated, route_override: false)
+                      ├──▶ Kai:  POST https://api.hanzo.ai/v1/decisions (__jin_abstain__, execution_verified: false)
+                      └──▶ Zen:  POST https://api.hanzo.ai/v1/chat/completions (untrusted <= 16 KiB reference JSON)
+```
 
-I've also implemented a variant of my own I call the Saccade JEPA. It can either use a ViT or a more traditional neural network (Convnet, etc) as a backbone. It is essentially based on saccades in mammals: the eyes are constantly jittering and internally the brain predicts how this will affect the visual scene. This small augmentation (movement) and prediction task is a lot like a JEPA.
+Core invariants enforced by every schema and SDK helper:
 
-In particular, the Saccade JEPA features a few loss types:
+- **Uncalibrated scores:** `score_semantics: "latent_rmse_uncalibrated"` — diagnostic latent RMSE, never a probability or reachability proof.
+- **No silent overrides:** `route_override: false` and `calibration_status: "uncalibrated"` on Enso advice.
+- **Mandatory abstention:** Kai requests always include `"__jin_abstain__"` and `execution_verified: false`.
+- **Bounded untrusted evidence:** Zen evidence is strictly `<= 16 KiB`, marked `evidence_kind: "unverified_prediction"`, and never injected as a system prompt.
+- **Strict scope binding:** Every state, ranking, and evidence envelope carries `{ org_id, project_id }` and `data_policy`.
 
-* Prediction loss: Huber loss between an encoding of a target image and a prediction of it from a shifted (rotation + translation) version of it *with* an positional embedding that tells the predictor network the direction and rotation of the shift
-* Cycle consistency loss: Shifting back to the original location should reproduce the original image representation, so this loss term ensures this does indeed happen
-* VICReg loss: The invariance and covariance parts of the VICReg loss are implemented here.
+---
 
-Saccade JEPA is "plug-and-play" with different architectures. I use a ConvNext model as the teacher and student networks, with a MLP serving as the predictor.
+## Repository Layout
 
-## Getting started
-The main libraries you will need are torch, torchvision, einops, and tqdm. Plotting (which is optional) uses matplotlib and UMAP. I will add a requirements or environment file soon but am holding off as things are still WIP. To run, use the jepa/train.py file.
+| Path | Contents |
+|---|---|
+| [`schemas/`](./schemas/) | JSON Schema (Draft 2020-12) definitions for all five public Jin wire contracts |
+| [`sdk/python/`](./sdk/python/) | Zero-dependency Python (`>=3.9`) contract types, validators, and `api.hanzo.ai` client |
+| [`sdk/typescript/`](./sdk/typescript/) | Zero-dependency TypeScript contract types, validators, and `api.hanzo.ai` `fetch` client |
+| [`examples/curl/`](./examples/curl/jin_kai_decision.sh) | `curl` request to `POST https://api.hanzo.ai/v1/decisions` (`--dry-run` supported) |
+| [`examples/python/`](./examples/python/jin_workflow.py) | Offline contract workflow + optional `--live` Kai & Zen calls |
+| [`examples/typescript/`](./examples/typescript/jin_workflow.ts) | Typed TypeScript workflow + optional `--live` Kai & Zen calls |
+| [`examples/go/`](./examples/go/main.go) | Stdlib-only Go wire types, unit tests, and optional `--live` Kai call |
+| [`examples/rust/`](./examples/rust/src/main.rs) | Strict `serde` Rust wire types, unit tests, and optional `--live` Kai call |
+| [`MODEL_CARD.md`](./MODEL_CARD.md) | Architectural role, safety boundaries, and wire contract reference |
+| [`jepa/`](./jepa/) & [`papers/`](./papers/) | Preserved historical I-JEPA / Saccade-JEPA research experiments and papers |
 
-If you want to use the EnergyJepa, you'll have to [my implementation of the energy transformer](https://github.com/LumenPallidium/energy_transformer) installed via pip (or you could just copy the main file from that repository to this repository's folders).
+---
 
+## Authentication
 
-## What are JEPAs?
+All live examples call `https://api.hanzo.ai` with a Bearer token (all examples run offline validation by default without a key):
 
-JEPAs are architectures that utilize self-superivsed learning in order to learn a semantically rich embedding of data. They are predictive in the sense that they are trained to predict the embedding of given portions of data from other embedded portions.
+```bash
+# Option 1: Hanzo CLI
+curl -fsSL https://hanzo.sh | sh
+hanzo auth login
+export HANZO_API_KEY="$(hanzo auth token)"
 
-I-JEPA use a framework in which there are three networks: a context encoder, a target encoder, and a predictor. The target encoder is simply an exponentially moving average of the context encoder. The context encoder encodes large portions of an image (using a standard transformer framework, images are broken up into patches and each patch is given an embedding vector in some embedding space). The target encoder, on the other hand, encodes many small chunks of the same image, which are masked from the context portion of the image. The goal of the predictor is to predict these small embedded target chunks from the embedded context chunk. Both the predictor and context encoder are trained via backpropagation and gradient descent.
+# Option 2: Web Console (https://platform.hanzo.ai/keys)
+export HANZO_API_KEY="sk_live_..."
+```
 
-In this way, the model learns the structure of image, all while working in an embedding space. This is enabled by the fact that the predictor must learn to accurately predict. An advantage of this method compared with something like a (masked) autoencoder is that there is no limitation from a decoder. Not only does a decoder add more parameters to a model, it also adds a task which could in principle be harder than forming a strong representation of a given dataset's manifold (namely, the task of converting an object on that manifold to an object in a measurement space e.g. an image).
+---
 
-[Yann LeCun thinks hierarchical JEPAs may be the basis for a future AGI.](https://openreview.net/pdf?id=BZ5a1r-kVsf)
+## Quickstart
 
-## Evaluating the Implementation
+### Validate everything offline
 
-I ran the model on Imagenet for 21 epochs (with 1.2M images per epoch). Note that the paper trains for 300 epochs, but I can't do that on my single GPU in any reasonable amount of time :).
+```bash
+./test.sh
+```
 
-Due to the self-superivsed objective, it's hard to evaluate how the JEPA is learning with e.g. validation or test set loss. I used several methods to evaluate the model. Like the paper, one such method was linear probes and KNN to test a frozen version of the model on Imagenet classification accuracy. Ideally, the model forms semantically-rich representation that will enable linear probes and KNN to perform well on classification.
+`test.sh` validates all five JSON Schemas, runs unit tests and offline workflows across Python, TypeScript, Go, Rust, and `curl`, and checks every generated payload against the schemas—no API key or network access required.
 
-In addition to the metrics in the paper, I also looked into a few other metrics:
+### Python
 
-* Attention map visualization
-* Correlation dimension
-* UMAP embeddings colored by true image class (qualitative evaluation)
+```python
+from hanzo_jin_sdk import (
+    DataPolicy, HanzoJinClient, LatentState, RankedCandidate, Ranking, Scope,
+    build_kai_decision_request, build_zen_evidence,
+)
 
-The attention map visualization is better depicted than explained:
+scope = Scope(org_id="hanzo-demo", project_id="routing-eval")
+policy = DataPolicy(classification="public", scope=None)
+# Build a schema-conforming Kai request from a Jin ranking:
+kai_request = build_kai_decision_request(
+    ranking=ranking,
+    descriptions={
+        "retry_with_backoff": "Retry idempotent request with exponential backoff",
+        "failover_region": "Route traffic to secondary region after health verification",
+    },
+    context="Primary inference pool p99 latency reached 1800ms.",
+    data_policy=policy,
+    authenticated_scope=scope,
+)
 
-https://github.com/LumenPallidium/jepa/assets/42820488/0abbf1fc-9ca1-4d9d-a935-7e6481ec95f2
+# Optional live call to https://api.hanzo.ai/v1/decisions (requires HANZO_API_KEY):
+decision = HanzoJinClient().decide_with_kai(kai_request)
+```
 
-The attention_vis.py file can be used to run this dashboard, it's implemented in dash. The visualization suggests that the model is learning semantic features, notice for example the figure/ground seperation. Attention head 7 in layer 5 also has the very interesting property that it seems to attend to what the patch is NOT a part of e.g. given a patch, it tends to attend to the surrounding objects as opposed to the selected one.
+Run the full workflow:
 
-Correlation dimension is a measure frequently used in fractal analysis; given an object embedded in some N-d space, it aims to estimate the dimensionality of the object. Intuitively, it measures how the number of neighbors of a point grows as a function neighborhood radius. As an example, if you select points uniformly from 3D sphere embedded in a space of any dimension, the number of neighbors for any given point should grow as N^3.
+```bash
+python3 examples/python/jin_workflow.py          # offline contract validation
+HANZO_API_KEY=... python3 examples/python/jin_workflow.py --live
+```
 
-Here is the UMAP of the embeddedings after training, very eagle-like:
-![Embeds](images/embeds.png)
+### TypeScript
 
+```bash
+node examples/typescript/jin_workflow.ts         # offline contract validation
+HANZO_API_KEY=... node examples/typescript/jin_workflow.ts --live
+```
 
-## Implementation Notes
+### cURL
 
-### Cropping/Masking
-As an additional note, I'll describe how I intepreted some parts of the paper which I felt left some openness to intepretation (at this point I'm assuming you've looked through the paper). The following image shows a figure from the text describing the functioning of the I-JEPA along with a relevant section of text:
+```bash
+./examples/curl/jin_kai_decision.sh --dry-run    # print schema-conforming payload
+HANZO_API_KEY=... ./examples/curl/jin_kai_decision.sh
+```
 
-![Description from paper](images/example.png)
+### Go & Rust
 
-For the predictor, I assumed that the input was in the form of a concatenation of a masked target region and the encoded context. Positional information was naturally added via a predictor-specific learnable postional embedding, filtered to only given target and the context.
+```bash
+# Go (stdlib only)
+go -C examples/go run .
+HANZO_API_KEY=... go -C examples/go run . --live
 
-## Batch Masks
-Initially, I used the same masks for every image in a batch. I think this led to some issues with gradients, as it to an eventual exponential increase in loss far on in training (which I noticed when I saw that small batches didn't have this issue to the same extent). To ameliorate this, I updated the model to vmap a non-batched forward step, so that I could have different size context and target masks (since different size tensors can't be stacked in general).
+# Rust
+cargo run --manifest-path examples/rust/Cargo.toml
+HANZO_API_KEY=... cargo run --manifest-path examples/rust/Cargo.toml -- --live
+```
 
+---
 
+## Historical Research Archive
+
+Earlier I-JEPA and Saccade-JEPA self-supervised visual learning experiments and research proposals are preserved verbatim under [`jepa/`](./jepa/), [`config/`](./config/), [`images/`](./images/), and [`papers/`](./papers/).
+
+---
+
+## Support & License
+
+- **License:** [MIT](LICENSE) for public schemas, SDK helpers, and examples; see [MODEL_CARD.md](MODEL_CARD.md) for model/runtime terms.
+- **Docs:** [docs.hanzo.ai](https://docs.hanzo.ai) · **Status:** [status.hanzo.ai](https://status.hanzo.ai) · **Contact:** [dev@hanzo.ai](mailto:dev@hanzo.ai)

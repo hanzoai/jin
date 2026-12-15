@@ -1,68 +1,35 @@
-# Jin
+# Hanzo Jin (Public OSS SDK, Schemas & Examples)
 
-Multimodal language model framework using joint embedding space with diffusion transformer MoE architecture. All modalities (text, vision, audio) project to the same embedding dimension.
+Public repository for Hanzo Jin wire contracts, zero-dependency client SDKs, and runnable examples targeting `https://api.hanzo.ai`.
 
-- **Repo**: https://github.com/hanzoai/jin
+- **Repo:** `https://github.com/hanzoai/jin` (PUBLIC)
+- **Model Card:** `MODEL_CARD.md`
+- **Test Gate:** `bash test.sh` (offline; runs in CI via `hanzo.yml` and `.github/workflows/ci.yml`)
 
-## Stack
+## Public vs Private Boundary
 
-- Python 3.8+, PyTorch
-- einops, torchvision
-- Package name: `jin-tac`
+This repository is strictly public OSS:
+- **Allowed:** `schemas/` (JSON Schema Draft 2020-12 wire contracts), `sdk/` (Python & TypeScript public client/contract helpers), `examples/` (`curl`, `python`, `typescript`, `go`, `rust`), `MODEL_CARD.md`, `README.md`, `test.sh`, `hanzo.yml`, `.github/workflows/ci.yml`, and preserved historical `jepa/`, `config/`, `images/`, `papers/`.
+- **Forbidden:** Proprietary training/fitting code, native Rust runtime internals, model weights/bundles, internal hostnames, private LAN IPs, or secrets.
 
-## Architecture
+## Wire Contracts (`schemas/`)
 
-### Joint Embedding Space
+| Schema File | Contract ID | Key Invariants |
+|---|---|---|
+| `schemas/jin-state.v1.schema.json` | `hanzo.jin.state.v1` | `1..=4096` finite values, 64-hex `bundle_sha256`, `observed`/`predicted`, tenant `scope` |
+| `schemas/jin-ranking.v1.schema.json` | `hanzo.jin.ranking.v1` | `horizon: 1`, `score_semantics: "latent_rmse_uncalibrated"`, `1..=64` candidates, non-`__jin_abstain__` IDs |
+| `schemas/jin-enso-advice.v1.schema.json` | `hanzo.jin.enso_advice.v1` | `feature_schema: "hanzo.jin.latent.v1"`, `calibration_status: "uncalibrated"`, `route_override: false` |
+| `schemas/jin-kai-decision-request.v1.schema.json` | `/v1/decisions` | Mandatory `__jin_abstain__` criterion, `execution_verified: false`, `<= 16 KiB` |
+| `schemas/jin-zen-evidence.v1.schema.json` | `hanzo.jin.zen_evidence.v1` | `evidence_kind: "unverified_prediction"`, `execution_verified: false`, `<= 16 KiB`, never a system prompt |
 
-All modalities map to the same embedding dimension (default 768):
+## Validation
 
-```python
-text_embeddings = text_encoder(text)       # -> [B, N, 768]
-vision_embeddings = vision_encoder(images)  # -> [B, N, 768]
-audio_embeddings = audio_encoder(audio)     # -> [B, N, 768]
+```bash
+bash test.sh
 ```
-
-### Core Components
-
-- **Diffusion Transformer**: Generation quality of diffusion + efficiency of transformers
-- **Mixture of Experts (MoE)**: 2 experts active per token out of 8, sparse activation
-- **Joint Embedding Space**: Shared token space across modalities
-
-## Directory Structure
-
-```
-jin/
-├── jepa/                    # Core model code
-│   ├── jepa.py              # Base JEPA implementation
-│   ├── transformer.py       # Transformer blocks
-│   ├── datasets.py          # Data loading
-│   ├── train.py             # Training loop
-│   ├── saccade.py           # Saccade attention
-│   ├── masked_autoencoder.py # MAE implementation
-│   ├── deepdream.py         # Deep dream visualization
-│   ├── attention_vis.py     # Attention visualization
-│   ├── patcher.py           # Patch embedding
-│   └── utils.py             # Utilities
-├── config/
-│   └── training.yml         # Training configuration
-├── papers/                  # Research papers and proposals
-├── images/                  # Architecture diagrams
-└── LLM.md                  # This file
-```
-
-## Key Files
-
-| File | Purpose |
-|------|---------|
-| `jepa/jepa.py` | Base JEPA self-supervised learning |
-| `jepa/transformer.py` | Transformer blocks and attention |
-| `jepa/train.py` | Training loop |
-| `jepa/saccade.py` | Saccade-based attention mechanism |
-| `jepa/masked_autoencoder.py` | Masked autoencoder for pre-training |
-| `config/training.yml` | Training hyperparameters |
 
 ## Rules
 
-- ALWAYS update LLM.md with significant discoveries
-- NEVER commit symlinked files (CLAUDE.md, etc.) — gitignored
-- NEVER create random summary files — update THIS file
+- Keep SDKs zero-dependency and strictly aligned with `schemas/`.
+- Never commit symlinked assistant files (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `QWEN.md`).
+- Never claim unverified benchmarks or relax any safety/abstention invariant.
