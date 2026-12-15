@@ -1,0 +1,14 @@
+{
+  "name": "@hanzo/jin-sdk",
+  "version": "0.1.0",
+  "description": "Public wire contracts and zero-dependency client helpers for Hanzo Jin on api.hanzo.ai.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test test/sdk.test.ts"
+  }
+}

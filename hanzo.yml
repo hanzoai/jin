@@ -1,0 +1,5 @@
+test:
+  - name: contracts-and-examples
+    run: |
+      set -euo pipefail
+      bash test.sh

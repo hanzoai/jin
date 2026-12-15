@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/jin-kai-decision-request.v1.schema.json",
+  "title": "Hanzo Jin Kai Decision Request (v1)",
+  "description": "Typed POST /v1/decisions request carrying uncalibrated Jin candidate predictions, mandatory __jin_abstain__ choice, and execution_verified=false.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["model", "state", "questions"],
+  "properties": {
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "default": "kai"
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context", "scope", "jin"],
+      "properties": {
+        "context": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "jin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bundle_sha256",
+            "classification",
+            "data_policy",
+            "score_semantics",
+            "candidate_predictions",
+            "execution_verified"
+          ],
+          "properties": {
+            "bundle_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "classification": {
+              "type": "string",
+              "enum": ["development", "qualified"]
+            },
+            "data_policy": {
+              "$ref": "#/$defs/data_policy"
+            },
+            "score_semantics": {
+              "type": "string",
+              "const": "latent_rmse_uncalibrated"
+            },
+            "candidate_predictions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 64,
+              "items": {
+                "$ref": "#/$defs/candidate_prediction"
+              }
+            },
+            "execution_verified": {
+              "type": "boolean",
+              "const": false
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate"],
+      "properties": {
+        "candidate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "instructions", "criteria"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "choice"
+            },
+            "instructions": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "criteria": {
+              "type": "object",
+              "required": ["__jin_abstain__"],
+              "minProperties": 2,
+              "maxProperties": 65,
+              "properties": {
+                "__jin_abstain__": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "scope"],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": ["synthetic", "public", "private"]
+        },
+        "scope": {
+          "oneOf": [
+            { "$ref": "#/$defs/scope" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "classification": { "const": "private" }
+        },
+        "required": ["classification"]
+      },
+      "then": {
+        "properties": {
+          "scope": { "$ref": "#/$defs/scope" }
+        }
+      }
+    },
+    "candidate_prediction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_id",
+        "predicted_latent_distance",
+        "evidence_kind"
+      ],
+      "properties": {
+        "candidate_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "const": "__jin_abstain__"
+          }
+        },
+        "predicted_latent_distance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "evidence_kind": {
+          "type": "string",
+          "const": "prediction"
+        }
+      }
+    }
+  }
+}

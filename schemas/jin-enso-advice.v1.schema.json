@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/jin-enso-advice.v1.schema.json",
+  "title": "Hanzo Jin Enso Routing Advice (v1)",
+  "description": "Uncalibrated latent feature advice for a separately fitted Enso router consumer. Never overrides Enso route selection directly.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "model_id",
+    "bundle_sha256",
+    "classification",
+    "data_policy",
+    "feature_schema",
+    "features",
+    "calibration_status",
+    "route_override"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "hanzo.jin.enso_advice.v1"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["development", "qualified"]
+    },
+    "data_policy": {
+      "$ref": "#/$defs/data_policy"
+    },
+    "feature_schema": {
+      "type": "string",
+      "const": "hanzo.jin.latent.v1"
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "number"
+      }
+    },
+    "calibration_status": {
+      "type": "string",
+      "const": "uncalibrated"
+    },
+    "route_override": {
+      "type": "boolean",
+      "const": false
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "scope"],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": ["synthetic", "public", "private"]
+        },
+        "scope": {
+          "oneOf": [
+            { "$ref": "#/$defs/scope" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "classification": { "const": "private" }
+        },
+        "required": ["classification"]
+      },
+      "then": {
+        "properties": {
+          "scope": { "$ref": "#/$defs/scope" }
+        }
+      }
+    }
+  }
+}

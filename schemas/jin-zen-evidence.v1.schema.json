@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/jin-zen-evidence.v1.schema.json",
+  "title": "Hanzo Jin Zen Untrusted Evidence (v1)",
+  "description": "Bounded (<= 16 KiB) untrusted prediction evidence attached inside a verified tool-result or retrieval envelope for Zen. Never injected as a system prompt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "scope",
+    "bundle_sha256",
+    "classification",
+    "data_policy",
+    "evidence_kind",
+    "score_semantics",
+    "execution_verified",
+    "candidates"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "hanzo.jin.zen_evidence.v1"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["development", "qualified"]
+    },
+    "data_policy": {
+      "$ref": "#/$defs/data_policy"
+    },
+    "evidence_kind": {
+      "type": "string",
+      "const": "unverified_prediction"
+    },
+    "score_semantics": {
+      "type": "string",
+      "const": "latent_rmse_uncalibrated"
+    },
+    "execution_verified": {
+      "type": "boolean",
+      "const": false
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/zen_candidate"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "scope"],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": ["synthetic", "public", "private"]
+        },
+        "scope": {
+          "oneOf": [
+            { "$ref": "#/$defs/scope" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "classification": { "const": "private" }
+        },
+        "required": ["classification"]
+      },
+      "then": {
+        "properties": {
+          "scope": { "$ref": "#/$defs/scope" }
+        }
+      }
+    },
+    "zen_candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_id", "predicted_latent_distance"],
+      "properties": {
+        "candidate_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "const": "__jin_abstain__"
+          }
+        },
+        "predicted_latent_distance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
