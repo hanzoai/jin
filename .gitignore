@@ -177,3 +177,8 @@ CLAUDE.md
 AGENTS.md
 GEMINI.md
 QWEN.md
+
+# Local fitting receipts and native Factory workspaces (never publish private data)
+/runs/
+/.ci-state/
+/ci-artifacts/

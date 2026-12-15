@@ -1,0 +1,25 @@
+{
+  "classification": "synthetic_development_only",
+  "model_quality_claim": null,
+  "runs": {
+    "sliced-gaussian": {
+      "bundle.json": "bcdaf4c4659db13eff0c759196089295f8fabaaa3c9a7b309610525caba77628",
+      "bundle.sha256": "3b7794c847677b4e0d5f714de79b4f112be129611efeb2b15970546bed6ab56d",
+      "evaluation_receipt.json": "980e2483550a33cd6cc7da485400dd9cb397d6d8982ed5ad16b89b28157c5a2c",
+      "native-parity.json": "0a85e274ac11f9cf4b67714d1a365e2e75e93cd7e5722ecd3cbbabd8c6af517c",
+      "parity_case.json": "bbfd13f0c3fac38d56ac0b7545973c630415ecc551294c4404b6c2638643505f",
+      "split.json": "7eff79ade2513196c0a1b24e453c130e8291e47c79d7f359e23859a4da83911d",
+      "training_receipt.json": "f67ea5ecb7a3da0e07797b1b9bff8d57cff75d2f6ce9d4552cfac341805c96be"
+    },
+    "variance-covariance": {
+      "bundle.json": "33f327981c6f930f75aac37aca4501986cc54401558e128a19c4b015d0db68c3",
+      "bundle.sha256": "33db042334f1092726b61beea3fd6e7ab7d9c7cffaac8adbf61a6dcd2518bdfa",
+      "evaluation_receipt.json": "f8b613905af5d6e8d27933706689c6efccad807853814e54cfa9e01415e6d448",
+      "native-parity.json": "ab8d03e1b2c8fadfe95295081dac64a59ed8ab7ba71eeb65b2cdad8cfc2f32ce",
+      "parity_case.json": "0c35518b7fa39e089d064694c24b355f7edfc46eaa25c92de37347abd9e7da59",
+      "split.json": "7eff79ade2513196c0a1b24e453c130e8291e47c79d7f359e23859a4da83911d",
+      "training_receipt.json": "f022d410d7b083497c90495b7ebd24baee4b28e10fa94fa78f732a3fa9415840"
+    }
+  },
+  "schema": "hanzo.jin.development_examples.v1"
+}

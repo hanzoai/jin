@@ -1,34 +1,25 @@
-name: CI
+# Mirror qualification. The authoritative receipt is the matching run at
+# git.hanzo.ai / ci.hanzo.ai; both callers use the same hanzo.yml gate.
+name: Jin qualification
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
-  validate:
-    runs-on: linux-amd64
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Validate repository
-        run: |
-          echo "Checking required files..."
-          for f in README.md LICENSE; do
-            if [ -f "$f" ]; then
-              echo "[pass] $f exists"
-            else
-              echo "[warn] $f missing"
-            fi
-          done
-
-          # Check for broken symlinks
-          broken=$(find . -xtype l 2>/dev/null | head -5)
-          if [ -n "$broken" ]; then
-            echo "[fail] Broken symlinks found:"
-            echo "$broken"
-            exit 1
-          fi
-
-          echo "All checks passed"
+  qualify:
+    uses: hanzoai/ci/.github/workflows/build.yml@v2.1.21
+    # Required by this reusable workflow's declared permission contract.
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    with:
+      test-runners: '["linux-amd64"]'
+      tests: 'true'
+      # A named gate suppresses the reusable workflow's publish job.
+      gates: qualification
+      go-cache: 'false'
+    # No inherited KMS, registry, model or provider credentials are needed.

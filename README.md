@@ -1,80 +1,202 @@
-# [ARCHIVED] JEPA
+# Jin
 
-[![Open in Hanzo](https://hanzo.app/badges/open-in-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/jin&ref=main&action=open) [![Edit with Hanzo](https://hanzo.app/badges/edit-with-hanzo.svg)](https://hanzo.app/dev/open?repo=github.com/hanzoai/jin&ref=main&action=edit)
+**A small predictive latent component for Enso, Kai, and Zen.** Jin learns
+multimodal state representations and action-conditioned predictions from frozen,
+versioned feature caches. Python fits the heads; Rust loads exact artifacts and
+produces typed advice without Python, a GPU, network access, or action execution.
 
-> **This repository is archived as of 2026-05-12.** See [ARCHIVED.md](ARCHIVED.md)
-> for the rationale. The Hanzo multimodal framework described in `LLM.md` was
-> never built; what shipped here is a set of self-contained I-JEPA / Saccade-JEPA
-> research experiments. No successor repo covers the same scope — this line of
-> work is simply discontinued. History and tags are preserved; no changes will
-> be accepted.
+Development resumed on December 15, 2026. The original image JEPA experiments in
+`jepa/` remain historical research. The earlier proposed diffusion/MoE framework
+was never implemented; this update does not claim otherwise. See the historical
+[archive record](ARCHIVED.md) and [original README](https://github.com/hanzoai/jin/blob/1526602aef0225c4a8c9a7eb8ebb06435a849a5d/README.md).
 
----
+## What is implemented
 
-(Update 6/13/2023) The I-JEPA architecture provides the foundation for self-supervised visual learning. A bittersweet moment for me!
+| Component | Current behavior |
+|---|---|
+| Frozen-feature model | Affine projection for each of 2–16 modalities into a shared latent space |
+| Predictive dynamics | One residual step, `z_next = z + W_state z + W_action action + bias` |
+| Learning | Same-state view agreement, separate future-state prediction, variance/covariance regularization; optional sliced-Gaussian ablation |
+| Mathematical baseline | Closed-form orthogonal cross-space alignment, with train-only correspondences |
+| Data discipline | Encoder/preprocessing hashes; provenance-group splits; current/future state overlap checks; private project binding |
+| Native runtime | SHA-pinned JSON artifact admission, projection, prediction, bounded candidate ranking |
+| Consumer adapters | Enso feature advice, actual Kai typed-question request shape, bounded unverified evidence for Zen |
+| Qualification | Default rejection of development bundles; a qualified label also requires an independently approved receipt digest |
+| Reproducibility | CPU fitting smoke, recorded controls, Python/native parity, native Factory qualification recipe |
 
-This repository contains my experiments with Joint Embedding Predictive Architectures (JEPAs) and self-supervised learning (SSL). It contains my barebones implementation of [I-JEPA (Image-JEPA)](https://arxiv.org/abs/2301.08243), which is this general architecture applied to the image domain. I've included a variant matching the paper, which uses a ViT and one that uses an energy transformer. The repository name is not perfectly accurate: this repository also contains related SSL implementations like masked autoencoders, including one based on self-distillation.
+There is **no pretrained language/vision Jin checkpoint**, live routing change,
+foundation-weight edit, RL run, long-horizon planner, or general model-quality
+claim in this update. The fitted smoke head has 288 parameters and synthetic
+linear observations. Its purpose is to prove the implementation and artifact
+handoff before fitting on authorized real trajectories.
 
-I've also implemented a variant of my own I call the Saccade JEPA. It can either use a ViT or a more traditional neural network (Convnet, etc) as a backbone. It is essentially based on saccades in mammals: the eyes are constantly jittering and internally the brain predicts how this will affect the visual scene. This small augmentation (movement) and prediction task is a lot like a JEPA.
+## How this uses current JEPA research
 
-In particular, the Saccade JEPA features a few loss types:
+Research reviewed through December 15, 2026:
 
-* Prediction loss: Huber loss between an encoding of a target image and a prediction of it from a shifted (rotation + translation) version of it *with* an positional embedding that tells the predictor network the direction and rotation of the shift
-* Cycle consistency loss: Shifting back to the original location should reproduce the original image representation, so this loss term ensures this does indeed happen
-* VICReg loss: The invariance and covariance parts of the VICReg loss are implemented here.
+- [Platonic representations with JEPAs](https://arxiv.org/abs/2610.39302)
+  motivates pairing separate observations of the **same state**. Our dataset
+  keeps those pairs separate from `(state, action, next_state)` dynamics. The
+  paper's cross-modal alignment results do not imply general LLM superiority.
+- [VICReg](https://arxiv.org/abs/2105.04906) supplies the established
+  variance/covariance baseline. [LeJEPA](https://arxiv.org/abs/2511.08544) and
+  [EB-JEPA](https://arxiv.org/abs/2602.03604) motivate the optional clean-room
+  sliced-Gaussian characteristic-function regularizer. This finite approximation
+  is labeled SIGReg-inspired, not an exact reproduction or an isotropy proof.
+- [V-JEPA 2.1](https://arxiv.org/abs/2603.14482) adds dense and intermediate-layer
+  supervision for image/video features. Its encoder family is a candidate frozen
+  feature source; this repository does not load it or reproduce its training.
+- [Short Hops, Long Plans](https://arxiv.org/abs/2612.11606) and
+  [Preplay](https://arxiv.org/abs/2612.21260) reinforce the distinction between
+  latent proximity and executable transitions. Jin ranks only bounded one-step
+  candidates; future graph planning needs observed transitions, feasibility
+  verification, task evaluation, and separate execution authorization.
 
-Saccade JEPA is "plug-and-play" with different architectures. I use a ConvNext model as the teacher and student networks, with a MLP serving as the predictor.
+The current dynamics are **linear and additive**. They cannot express arbitrary
+state-dependent action effects. Frozen-feature heads are the inexpensive first
+experiment; deeper predictors and dense visual features should earn their cost
+against the existing baseline.
 
-## Getting started
-The main libraries you will need are torch, torchvision, einops, and tqdm. Plotting (which is optional) uses matplotlib and UMAP. I will add a requirements or environment file soon but am holding off as things are still WIP. To run, use the jepa/train.py file.
+## Run locally
 
-If you want to use the EnergyJepa, you'll have to [my implementation of the energy transformer](https://github.com/LumenPallidium/energy_transformer) installed via pip (or you could just copy the main file from that repository to this repository's folders).
+Rust requires a current stable toolchain. The qualification recipe pins Rust
+1.100.1 and Python 3.12.16. For Linux CPU-only fitting:
 
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu
+.venv/bin/python -m pip install -e '.[test]'
+cargo test --workspace --locked
+cargo build --locked -p hanzo-jin-cli
+.venv/bin/python -m pytest -q
+.venv/bin/python -m hanzo_jin.smoke --output runs/first-smoke --steps 400 --seed 17
+.venv/bin/python scripts/check_native_parity.py --bundle runs/first-smoke/bundle.json --case runs/first-smoke/parity_case.json --binary target/debug/jin --output runs/first-smoke/native-parity.json
+```
 
-## What are JEPAs?
+On macOS use the platform Torch wheel (`torch==2.9.1`, without `+cpu` or the
+Linux CPU index). The small fitting pipeline explicitly runs on CPU. Setup may
+fetch public dependencies; training and inference do not fetch model weights.
+Run directories must be new or empty, so previous receipts are not overwritten.
 
-JEPAs are architectures that utilize self-superivsed learning in order to learn a semantically rich embedding of data. They are predictive in the sense that they are trained to predict the embedding of given portions of data from other embedded portions.
+The ablation is reproducible with
+`--regularizer sliced_gaussian --output runs/gaussian-smoke`.
 
-I-JEPA use a framework in which there are three networks: a context encoder, a target encoder, and a predictor. The target encoder is simply an exponentially moving average of the context encoder. The context encoder encodes large portions of an image (using a standard transformer framework, images are broken up into patches and each patch is given an embedding vector in some embedding space). The target encoder, on the other hand, encodes many small chunks of the same image, which are masked from the context portion of the image. The goal of the predictor is to predict these small embedded target chunks from the embedded context chunk. Both the predictor and context encoder are trained via backpropagation and gradient descent.
+### Fit authorized cached features
 
-In this way, the model learns the structure of image, all while working in an embedding space. This is enabled by the fact that the predictor must learn to accurately predict. An advantage of this method compared with something like a (masked) autoencoder is that there is no limitation from a decoder. Not only does a decoder add more parameters to a model, it also adds a task which could in principle be harder than forming a strong representation of a given dataset's manifold (namely, the task of converting an object on that manifold to an object in a measurement space e.g. an image).
+```bash
+.venv/bin/python -m hanzo_jin.train --dataset /path/to/authorized-feature-dataset.json --output runs/feature-fit --latent-dim 32 --steps 400 --cpu-threads 1
+```
 
-[Yann LeCun thinks hierarchical JEPAs may be the basis for a future AGI.](https://openreview.net/pdf?id=BZ5a1r-kVsf)
+The generic trainer fits only the heads, writes measured receipts, and exports a
+development bundle. It does not copy the raw feature dataset into its output.
+The caller must authorize data access and choose a suitable action encoding.
 
-## Evaluating the Implementation
+Dataset schema `hanzo.jin.dataset.v1` requires:
 
-I ran the model on Imagenet for 21 epochs (with 1.2M images per epoch). Note that the paper trains for 300 epochs, but I can't do that on my single GPU in any reasonable amount of time :).
+- `classification`: `synthetic`, `public`, or `private`.
+- `action_schema` and `feature_spaces` with exact encoder and preprocessing
+  SHA-256s, a versioned feature schema, and dimensions.
+- Episodes with unique `episode_id`, `provenance_group`, `scope`,
+  `source_sha256`, `state_sha256`, and same-state modality `views`.
+- Each `transition` has an action vector, `next_state_sha256`, and `next_views`.
 
-Due to the self-superivsed objective, it's hard to evaluate how the JEPA is learning with e.g. validation or test set loss. I used several methods to evaluate the model. Like the paper, one such method was linear probes and KNN to test a frozen version of the model on Imagenet classification accuracy. Ideally, the model forms semantically-rich representation that will enable linear probes and KNN to perform well on classification.
+The same source or current/future state cannot cross provenance groups. Whole
+groups stay in one split. A private dataset is restricted to one organization
+and project; that scope is persisted in its native bundle and enforced during
+inference. A schema validator cannot establish consent, verify that views depict
+the same state, or detect every semantic duplicate. The data producer and host
+remain responsible for those checks. `synthetic_dataset()` in
+[smoke.py](src/hanzo_jin/smoke.py) is a complete runnable schema example.
 
-In addition to the metrics in the paper, I also looked into a few other metrics:
+## Native integration contract
 
-* Attention map visualization
-* Correlation dimension
-* UMAP embeddings colored by true image class (qualitative evaluation)
+Rust consumers use `hanzo-jin-core`. `jin` is an offline stdin/stdout runner:
 
-The attention map visualization is better depicted than explained:
+```bash
+target/debug/jin project --bundle runs/first-smoke/bundle.json --bundle-sha256 ACTUAL_64_HEX_DIGEST --org synthetic --project jin-smoke --allow-development < observation.json
+```
 
-https://github.com/LumenPallidium/jepa/assets/42820488/0abbf1fc-9ca1-4d9d-a935-7e6481ec95f2
+The host supplies trusted artifact pins and authenticated scope **separately**
+from request JSON. `--org` and `--project` are host context, not an authentication
+system. Loading a private artifact under a different project is denied even if
+the request and latent-state labels are changed to match that other project.
 
-The attention_vis.py file can be used to run this dashboard, it's implemented in dash. The visualization suggests that the model is learning semantic features, notice for example the figure/ground seperation. Attention head 7 in layer 5 also has the very interesting property that it seems to attend to what the patch is NOT a part of e.g. given a patch, it tends to attend to the surrounding objects as opposed to the selected one.
+Commands: `inspect`, `project`, `predict`, `rank`, `enso`, `kai`, `zen`.
+`rank` additionally requires the host's `--allowed-candidates ID,ID`. It admits
+at most 64 candidates. Distance is labeled `latent_rmse_uncalibrated`; no
+probability, reachability, permission, or success claim is implied.
 
-Correlation dimension is a measure frequently used in fractal analysis; given an object embedded in some N-d space, it aims to estimate the dimensionality of the object. Intuitively, it measures how the number of neighbors of a point grows as a function neighborhood radius. As an example, if you select points uniformly from 3D sphere embedded in a space of any dimension, the number of neighbors for any given point should grow as N^3.
+| Consumer | Implemented payload | Required consumer work before enabling |
+|---|---|---|
+| **Enso** | `hanzo.jin.enso_advice.v1`, latent features, `route_override: false`, `calibration_status: uncalibrated` | Wire a matching versioned feature provider into routing; fit/calibrate a consumer on real outcomes; shadow-test cost, latency and success against current routing |
+| **Kai** | `/v1/decisions` body with `model: kai`, `state`, typed `questions`, candidate descriptions and an abstention label | Supply verified task context and policy-filtered candidates; validate the returned choice; retain separate action authorization |
+| **Zen** | `hanzo.jin.zen_evidence.v1`, bounded JSON marked `unverified_prediction` | Attach as untrusted tool/retrieval evidence with source context; verify any resulting factual or execution claim |
 
-Here is the UMAP of the embeddedings after training, very eagle-like:
-![Embeds](images/embeds.png)
+These helpers construct payloads; they **do not call the live consumers**. The
+current Enso hash-feature path is not automatically compatible with Jin vectors.
+Kai must receive interpretable candidate descriptions, not arbitrary latent
+numbers disguised as decisions. Zen remains responsible for generation.
 
+No endpoints, cloud routes, local-only settings, provider credentials, tools,
+robotics controls, or business workflows are modified by the runtime. For private
+data, a host must enforce local-only and egress policy as well as artifact scope.
+Hashes detect changed bytes; they are not signatures or proof of who produced
+the data. Even a `qualified` artifact is admitted only when a trusted operator
+has separately approved the exact qualification receipt.
 
-## Implementation Notes
+## Measured development evidence
 
-### Cropping/Masking
-As an additional note, I'll describe how I intepreted some parts of the paper which I felt left some openness to intepretation (at this point I'm assuming you've looked through the paper). The following image shows a figure from the text describing the functioning of the I-JEPA along with a relevant section of text:
+The committed [development fixtures](examples/development/README.md) record two
+actual 400-update CPU runs on 512 synthetic samples, split by provenance into
+304 training / 100 development / 108 test examples. The trainable head contains
+288 parameters. No pretrained encoder was loaded and no foundation weights were
+modified.
 
-![Description from paper](images/example.png)
+| Same-checkpoint held-out diagnostic | Default variance/covariance | Sliced-Gaussian ablation |
+|---|---:|---:|
+| Cross-view recall @1 / 108 candidates | 100% | 100% |
+| Prediction MSE / persistence MSE | 0.003705 | 0.001730 |
+| True-action / zero-action MSE | 0.000710 / 0.191777 | 0.000195 / 0.112588 |
+| Shuffled-action MSE | 0.366946 | 0.205719 |
+| Minimum per-modality effective rank / 8 | 6.698 | 4.255 |
+| Maximum observed Python/native absolute error | 1.20e-7 | 1.79e-7 |
 
-For the predictor, I assumed that the input was in the form of a concatenation of a masked target region and the encoded context. Positional information was naturally added via a predictor-specific learnable postional embedding, filtered to only given target and the context.
+These numbers establish fitting and export mechanics in a deliberately simple
+linear world. They are not real image/text retrieval, routing, decision, language,
+or production benchmarks. MSE before/after training uses different latent bases
+and scales; use the same-checkpoint controls above. The Gaussian ablation retains
+less effective rank, so the variance/covariance baseline remains the default.
 
-## Batch Masks
-Initially, I used the same masks for every image in a batch. I think this led to some issues with gradients, as it to an eventual exponential increase in loss far on in training (which I noticed when I saw that small batches didn't have this issue to the same extent). To ameliorate this, I updated the model to vmap a non-batched forward step, so that I could have different size context and target masks (since different size tensors can't be stacked in general).
+## Qualification and next integration steps
 
+Native Factory uses [hanzo.yml](hanzo.yml) and
+[.hanzo/workflows/cicd.yml](.hanzo/workflows/cicd.yml); GitHub runs the same recipe
+as a distribution mirror. The recipe provisions Rust/Python, checks an installed
+wheel, runs nonempty Rust/Python suites, fits a CPU smoke head, and verifies the
+export in fresh native processes. It defines no release or deployment job.
 
+The remaining model gates are concrete:
+
+1. Pin licensed frozen text and visual encoders, exact preprocessing, and an
+   authorized same-state/transition corpus. Reuse existing encoders before
+   introducing new model residency or changing Zen's release artifacts.
+2. Fit and evaluate on disjoint real provenance groups. Compare original frozen
+   features, closed-form alignment, and fitted heads; retain collapse, shuffled
+   views/actions, persistence, and out-of-domain controls.
+3. Shadow Enso with a versioned feature provider and fit its calibration. Measure
+   actual task success, abstention, cost, p50/p95 latency, and private-data isolation.
+4. Replay Kai decisions and Zen tool tasks end to end. Predictions may guide
+   proposals; permission and execution receipts remain independently checked.
+5. Run native Metal/CUDA/ROCm host acceptance where used, approve a pinned
+   qualification receipt, then enable through Hanzo CD with rollback.
+
+V-JEPA 2.1 feature extraction, nonlinear dynamics, intermediate-layer prediction,
+sparse trajectory graphs, inverse dynamics, and Preplay-style feasibility are
+future ablations. None is claimed implemented by the one-step baseline.
+
+## License and history
+
+MIT; preserve [LICENSE](LICENSE) and original attribution. New code is independent
+of the noncommercial LeJEPA reference implementation. No external checkpoints or
+datasets are bundled. Each future encoder/checkpoint requires its own license,
+source revision, and preprocessing manifest.

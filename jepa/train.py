@@ -15,8 +15,7 @@ try:
 except:
     print("Datasets not found - please create your own as needed")
 # need to do this for downloading on windows - SAD!
-import ssl
-ssl._create_default_https_context = ssl._create_unverified_context
+# Preserve Python's default TLS certificate verification for any dataset fetch.
 
 im2tensor = torchvision.transforms.ToTensor()
 

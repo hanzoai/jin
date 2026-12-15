@@ -1,6 +1,9 @@
-# ARCHIVED
+# Historical archive record — May 12, 2026
 
-This repository is archived as of 2026-05-12 and will no longer accept changes.
+**Superseded on December 15, 2026:** the user requested resuming development in
+`hanzoai/jin`. The new, bounded implementation and its measured limitations are
+described in [README.md](README.md). The record below documents why the earlier
+research line was archived; it does not describe the new package's current state.
 
 ## What this repo was
 
@@ -37,9 +40,10 @@ directory is a stale build artifact). Last functional commit was on
   - `hanzo/candle` — Rust ML primitives, not JEPA pretraining.
 - The code is research-grade and not in any production path.
 
-## If you want to resume this line of work
+## Original resumption recommendation
 
-Fork the repo and continue under a new name. The most reusable pieces are:
+The original recommendation was to fork under a new name. The explicit owner
+request now resumes work in this repository instead. Reusable historical pieces:
 
 - `jepa/saccade.py` — the Saccade JEPA variant with prediction + cycle-consistency + VICReg losses.
 - `jepa/jepa.py` — clean I-JEPA reference implementation.

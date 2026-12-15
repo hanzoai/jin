@@ -1,0 +1,10 @@
+# Canonical qualification for the Jin Rust runtime and Python training package.
+# The same script is used by native Factory and its GitHub mirror. All checks
+# are required, including a nonempty test suite and an actual CPU smoke run.
+# Dependencies are fetched only during setup; tests do not fetch models.
+# No images, binaries, publication, deployment or external execution is declared.
+test:
+  - name: qualification
+    run: |
+      set -euo pipefail
+      bash scripts/ci.sh

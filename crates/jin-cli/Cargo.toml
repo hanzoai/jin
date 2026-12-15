@@ -1,0 +1,16 @@
+[package]
+name = "hanzo-jin-cli"
+description = "Offline JSON interface to Jin; never executes actions or makes network requests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "jin"
+path = "src/main.rs"
+
+[dependencies]
+hanzo-jin-core = { path = "../jin-core" }
+serde.workspace = true
+serde_json.workspace = true

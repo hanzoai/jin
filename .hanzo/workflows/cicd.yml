@@ -1,0 +1,25 @@
+# Hanzo Git discovers .hanzo/workflows before .github/workflows.
+# Native Factory qualification is authoritative; no release is defined here.
+name: Jin qualification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  qualify:
+    uses: hanzoai/ci/.github/workflows/build.yml@v2.1.21
+    # Required by this reusable workflow's declared permission contract.
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    with:
+      test-runners: '["linux-amd64"]'
+      tests: 'true'
+      # Nonempty gates means qualification only, even on main.
+      gates: qualification
+      go-cache: 'false'
+    # Deliberately no secrets: inherit; this gate has only public dependencies.

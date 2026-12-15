@@ -1,0 +1,24 @@
+{
+  "absolute_tolerance": 1e-05,
+  "binary_sha256": "8f94bb02b8fb1071957cef9198eb68dff5169e37bbb7e7e366dad9a3fe864320",
+  "bundle_sha256": "33f327981c6f930f75aac37aca4501986cc54401558e128a19c4b015d0db68c3",
+  "checks": [
+    "fresh_process_python_rust_projection",
+    "fresh_process_python_rust_dynamics",
+    "development_artifact_denied_by_default",
+    "cross_project_request_denied",
+    "wrong_encoder_denied",
+    "bounded_native_candidate_ranking",
+    "enso_advice_contract",
+    "kai_typed_question_contract",
+    "zen_prediction_evidence_contract"
+  ],
+  "classification": "development_interoperability_only",
+  "fixture_sha256": "0c35518b7fa39e089d064694c24b355f7edfc46eaa25c92de37347abd9e7da59",
+  "live_consumers_contacted": false,
+  "prediction_max_abs_error": 1.043081283569336e-07,
+  "projection_max_abs_error": 1.1920928955078125e-07,
+  "qualification": "not_qualified",
+  "schema": "hanzo.jin.native_parity_receipt.v1",
+  "status": "passed"
+}
