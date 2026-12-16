@@ -67,6 +67,8 @@
 Modern agentic systems conflate generative fluency, inference routing, decision making, and world-state prediction inside a single autoregressive loop. We introduce \textbf{Jin 2} (\texttt{jin-2}), Hanzo AI's modern multi-view predictive latent world-model and bounded one-step dynamics architecture, evolving directly from \textbf{Jin 1} (our 2023--2025 I-JEPA and Saccade-JEPA visual self-supervised learning experiments preserved in \texttt{jepa/}). Jin 2 integrates with Hanzo's distinct intelligence models: \textbf{Enso 1} (adaptive routing), \textbf{Zen 7} (open-weight generation, \href{https://huggingface.co/zenlm}{\texttt{huggingface.co/zenlm}}), \textbf{Kai 2} (typed decisions with mandatory abstention), \textbf{Jin 2} (predictive latent state and bounded one-step dynamics), and \textbf{Sekai 1} (sparse local belief graphs and simulation-only active inference; Jin 2 $\leftrightarrow$ Sekai 1 integration \tagProposed{}). Synthesizing 2026 JEPA advances---Platonic cross-view alignment, VICReg versus SIGReg-inspired sliced-Gaussian regularization, V-JEPA 2.1 dense encoders, and transition-feasibility discipline from Short Hops, Long Plans and Preplay---Jin 2 projects frozen, versioned multi-view features into a shared latent space and learns residual one-step action-conditioned dynamics $\hat{z}_{t+1} = z_t + W_s z_t + W_a a_t + b$. Every prediction is exported as a SHA-256-pinned, tenant-scoped, fail-closed artifact over stable \texttt{hanzo.jin.*.v1} wire contracts whose scores are explicitly typed as \texttt{latent\_rmse\_uncalibrated} with \texttt{execution\_verified: false}.
 
 On a synthetic linear development benchmark ($288$ parameters, $108$ held-out states) \tagMeasured{}, default variance/covariance regularization achieves $100\%$ cross-view Recall@1, $\text{dyn}/\text{persistence} = 0.003705$, minimum effective rank $6.698 / 8$, and Python$\leftrightarrow$Rust parity within $1.19 \times 10^{-7}$. On a zero-leakage real Hanzo trajectory corpus ($1{,}754$ tool transitions across $156$ provenance-grouped sessions; frozen \texttt{BAAI/bge-small-en-v1.5}; $38{,}496$ trainable parameters fitted in $17.0\text{s}$ on CPU) \tagMeasured{}, default variance/covariance attains $3.01\%$ held-out symmetric Recall@1 ($10\times$ chance), $16.11\%$ Recall@5, $\text{dyn}/\text{persistence} = 0.2457$, $\text{dyn}/\text{shuffled} = 0.3590$, minimum effective rank $3.92$, and $9/9$ native Rust parity checks within $8.34 \times 10^{-7}$---whereas the sliced-Gaussian ablation collapses to effective rank $1.18$. We also report an honest comparison showing closed-form \texttt{OrthogonalAlignment} beats joint JEPA on static cross-view retrieval ($4.67\%$ PCA-32, $7.23\%$ rank-384) while Jin 2 uniquely learns action-conditioned dynamics. Finally, in paired live consumer acceptance on $20$ unseen transitions across $17$ unseen sessions (4-way real-distractor ranking, $25\%$ chance) \tagMeasured{}, native Rust \texttt{jin rank} reaches $70.0\%$ Top-1 ($90.0\%$ Top-2), live \textbf{Zen 7} improves from $85.0\%$ to $95.0\%$ ($+10.0$ pp; $2$ wins, $0$ losses, $0$ regressions on all $6$ Jin-wrong cases), live \textbf{Kai 2} holds $90.0\%$ while exercising one conservative \texttt{\_\_jin\_abstain\_\_}, and \textbf{Enso 1} advice contracts pass $20/20$ validations with fail-closed \texttt{scope\_mismatch} enforcement.
+
+Extending this baseline across $5$ seeds on ARM64 CPU \tagMeasured{}, a fixed-BGE ridge probe catches a latent-metric illusion in joint INTACT inverse-dynamics training (which degrades fixed-BGE cosine $0.839$ vs.\ $0.860$, Stage~1 rank $2.79$ vs.\ $4.19$, 4-way text ranking $78.8\%$ vs.\ $83.1\%$, and 16-way inverse tool Top-1 $77.8\%$ joint vs.\ $84.0$--$84.5\%$ post-hoc probe on frozen JEPA latents); a \texttt{nonlinear\_gated} predictor genuinely breaks linear counterfactual invariance ($\text{cf\_std}=0.2375$ vs.\ $0.0000$) and slightly lifts 332-way retrieval, but trails \texttt{linear} on 4-way ranking ($79.8\%$ vs.\ $83.1\%$) at $N=1{,}068$; and an offline \texttt{ShortHopsGraph} planner eliminates invalid transitions ($0.0\%$ vs.\ $6.3$--$8.8\%$ on chains and $14.6$--$17.2\%$ on misleading neighbors), abstains $100.0\%$ on all $3$ unreachable controls, reaches $100.0\%$ Top-1 when answered on misleading neighbors, and boosts selective precision by $+4$--$7$ pp across $H=2..4$ at the cost of $\approx 22\%$ abstention lowering unconditional Top-1. In a separate external research evaluation on Apple M1 Max unified memory / MPS (distinct from Jin~2's deployed model) \tagMeasured{}, we verify MIT-licensed \textbf{LeWM} and \textbf{SADL} PR~\#8 \texttt{--temporal-causal-bn} ($100\%$ elimination of training-time future-frame leakage: $1.061 \to 0.0$ max diff, $0.359 \to 0.0$ gradient); evaluate released upstream \texttt{quentinll/lewm-pusht} weights ($18.03\text{M}$ params) on custom 10-episode 25-step reachable PushT goals with a 50-step budget ($6/10$ [$60.0\%$] SmoothPush vs.\ $0/10$ random, amortized $70.53\,\text{ms/env step}$, mean replan call $17.63\,\text{s}$; $3/10$ [$30.0\%$] WeakPolicy vs.\ $1/10$ random, amortized $94.94\,\text{ms/env step}$, mean replan call $23.74\,\text{s}$); and run a separate bounded $5$-seed PushT diagnostic ($80$ steps, $512$ windows---explicitly not a full 100-epoch reproduction) where $5/5$ \texttt{lewm\_baseline\_bn} runs met the hidden-variance criterion ($\text{meanVar}(H)<10^{-3}$, $\text{meanVar}(Z)\ge 10^{-2}$; $0.0016\%$ centered encoder energy; projector variance roughly $2{,}300\times$ encoder variance) whereas $0/5$ SADL runs met it ($33.51\% / 38.78\%$ centered energy, while encoder effective rank stayed low at $5.08 / 3.79 / 3.71$, all $5/5 < 15$), with causal BN adding $+3.89\%$ wall time within SADL ($+14.25\%$ vs.\ baseline).
 \end{quote}
 
 \noindent\textcolor{hanzoRule}{\rule{\linewidth}{0.8pt}}
@@ -106,7 +108,8 @@ Jin 2 continues a multi-year research program at Hanzo AI grounded in Joint-Embe
   \item \textbf{Platonic Representations with JEPAs (2026)} \tagReported{}: Platonic JEPA~\cite{platonicjepa2026} demonstrates that pairing distinct observations of the \emph{same underlying state} aligns representations across modalities without generative decoding. Jin 2 explicitly separates same-state cross-view alignment pairs from $(s_t, a_t, s_{t+1})$ transition pairs so view agreement cannot masquerade as dynamics.
   \item \textbf{Anti-Collapse Regularization: VICReg (2021) vs.\ SIGReg-Inspired Sliced-Gaussian (2025--2026)} \tagReported{} / \tagMeasured{}: Joint-embedding predictors can trivially collapse to constant or low-rank subspaces. VICReg~\cite{bardes2021vicreg} prevents collapse via explicit per-dimension variance hinges and off-diagonal covariance penalties. Recent work---LeJEPA~\cite{lejepa2025} and EB-JEPA~\cite{ebjepa2026}---motivates sliced-Gaussian characteristic-function regularizers (SIGReg). Jin 2 implements VICReg-style variance/covariance as default and benchmarks a clean-room sliced-Gaussian ablation; on both synthetic and real trajectories \tagMeasured{}, sliced-Gaussian suffers severe rank reduction (collapsing to effective rank $1.18$ on real trajectories), validating variance/covariance as Jin 2's default.
   \item \textbf{V-JEPA 2.1 (2026)} \tagReported{} / \tagProposed{}: V-JEPA 2.1~\cite{vjepa21_2026} introduces dense and intermediate-layer spatiotemporal supervision for visual encoders. Within Jin 2's frozen-feature architecture, V-JEPA 2.1 is a natural future visual encoder family \tagProposed{}; Jin 2's current real-trajectory evaluation uses frozen text and structured features only.
-  \item \textbf{Short Hops, Long Plans (2026) \& Preplay (2026)} \tagReported{} / \tagProposed{}: Recent latent-planning analyses~\cite{shorthops2026,preplay2026} emphasize the fundamental gap between \emph{latent geometric proximity} and \emph{executable transition feasibility}. Jin 2 internalizes this finding directly into its contract: inference is strictly bounded to one-step (\texttt{horizon: 1}) candidate ranking with \texttt{score\_semantics: "latent\_rmse\_uncalibrated"} and \texttt{execution\_verified: false}. Multi-hop composition and feasibility-checked simulation belong to the \tagProposed{} \textbf{Jin 2 $\leftrightarrow$ Sekai 1} belief-graph layer.
+  \item \textbf{Short Hops, Long Plans (2026) \& Preplay (2026)} \tagReported{} / \tagMeasured{} / \tagProposed{}: Recent latent-planning analyses~\cite{shorthops2026,preplay2026} emphasize the fundamental gap between \emph{latent geometric proximity} and \emph{executable transition feasibility}. Jin 2 internalizes this finding directly into its contract: online serving is strictly bounded to one-step (\texttt{horizon: 1}) candidate ranking with \texttt{score\_semantics: "latent\_rmse\_uncalibrated"} and \texttt{execution\_verified: false}, while Section~\ref{sec:shorthops} empirically evaluates an offline \texttt{ShortHopsGraph} planner \tagMeasured{}. Live multi-hop belief graphs and feasibility-checked simulation belong to the \tagProposed{} \textbf{Jin 2 $\leftrightarrow$ Sekai 1} layer.
+  \item \textbf{LeWM (2026) \& SADL (2026)} \tagReported{} / \tagMeasured{}: LeWM~\cite{lewm2026} trains end-to-end pixel-level JEPA world models using SIGReg and action-conditioned autoregressive latent predictors, while SADL~\cite{sadl2026} diagnoses low-amplitude hidden encoder variance behind projector normalization and introduces causal temporal normalization (PR~\#8 \texttt{--temporal-causal-bn}). Section~\ref{sec:lewm-sadl} documents a separate external research evaluation (distinct from Jin~2's deployed model) across causal-BN leakage, released PushT checkpoint planning, and bounded hidden-variance dynamics \tagMeasured{}.
 \end{itemize}
 
 % -------------------------------------------------------------------------
@@ -220,7 +223,7 @@ The native Rust runtime admits artifacts solely by exact SHA-256 digest match su
 % -------------------------------------------------------------------------
 \section{Experimental Evaluation \tagMeasured{}}
 
-We evaluate Jin 2 across three progressively realistic stages: (1)~a controlled synthetic linear-world development benchmark, (2)~a zero-leakage real Hanzo agent-trajectory benchmark with regularizer ablations and closed-form static baselines, and (3)~paired live consumer acceptance across native Rust \texttt{jin rank}, live \textbf{Zen 7}, live \textbf{Kai 2}, and \textbf{Enso 1} wire contracts. All figures below are strictly sanitized aggregates from pinned receipts; all evaluated bundles remain \texttt{development} (\texttt{qualification: "not\_qualified"}).
+We evaluate Jin 2 across five progressively realistic stages---(1)~a controlled synthetic linear-world development benchmark, (2)~a zero-leakage real Hanzo agent-trajectory benchmark with regularizer ablations and closed-form static baselines, (3)~paired live consumer acceptance across native Rust \texttt{jin rank}, live \textbf{Zen 7}, live \textbf{Kai 2}, and \textbf{Enso 1} wire contracts, (4)~a 5-seed fixed-reference probe study comparing linear, joint INTACT, and nonlinear gated dynamics, and (5)~offline \texttt{ShortHopsGraph} multi-step planning with negative controls---followed by (6)~a separate external research evaluation of MIT-licensed LeWM and SADL on PushT (distinct from Jin 2's deployed model). All figures below are strictly sanitized aggregates from pinned receipts; all evaluated Jin 2 bundles remain \texttt{development} (\texttt{qualification: "not\_qualified"}).
 
 \subsection{Synthetic Linear-World Development Benchmark}
 
@@ -321,25 +324,136 @@ Live \textbf{Kai 2} (\texttt{/v1/decisions}) & 18/20 (90.0\%) & \textbf{18/20 (9
 
 Two safety properties stand out in Table~\ref{tab:consumers}. First, when Jin 2's untrusted evidence envelope (schema \texttt{hanzo.jin.\allowbreak zen\_evidence.v1}) is attached to live \textbf{Zen 7}, accuracy rises from $85.0\%$ to $95.0\%$ ($+10.0$ pp) with \textbf{zero regressions} across all $6/20$ cases where Jin 2's own Top-1 prediction was incorrect---confirming that framing latent distances as untrusted diagnostic evidence lets Zen 7 exploit signal without blindly deferring to errors. Second, live \textbf{Kai 2} exercises its mandatory \texttt{\_\_jin\_abstain\_\_} escape hatch once rather than forcing a miscalibrated choice, preserving $90.0\%$ accuracy with valid schema compliance across all $20/20$ control and treatment calls.
 
+\subsection{Multi-Seed Fixed-Reference Probe, Joint INTACT, and Nonlinear Gated Ablations \tagMeasured{}}
+\label{sec:next-exp}
+
+Because learned latent bases vary across objectives and checkpoints, in-basis ratios such as $\text{dyn}/\text{pers}$ can create a \emph{latent-metric illusion} if a regularizer distorts the geometry of $z_t$. We therefore evaluate four architectures across $5$ model seeds ($17, 23, 31, 42, 59$) on the exact zero-leakage Hanzo corpus ($1{,}068$ train / $354$ dev / $332$ test transitions, $156$ sessions, frozen \texttt{BAAI/bge-small-en-v1.5} @ \texttt{5c38ec7c}, $d=32$, $600$ steps on ARM64 CPU, $724.9\text{ s}$ total wall time): (i)~\texttt{linear} ($38{,}496$ params), (ii)~\texttt{linear\_intact} ($69{,}696$ params, joint inverse-action head with $\lambda_{\text{inv}} = 0.5$), (iii)~\texttt{nonlinear\_gated} ($69{,}312$ params, state-gated residual dynamics), and (iv)~\texttt{nonlinear\_gated\_intact} ($100{,}512$ params).
+
+\paragraph{Stage 0 Frozen-Input Audit.}
+Prior to projection, held-out frozen inputs exhibit high non-collapsed rank: effective rank $70.85$ for text ($D=384$), $17.22$ for structured telemetry ($D=384$), and $10.04$ for actions ($D=400$), with raw frozen BGE persistence cosine $0.739$ (text) and $0.955$ (structured). To compare checkpoints in a fixed external coordinate system, we fit a train-only ridge probe ($\alpha = 10.0$) mapping predicted latents back to frozen BGE space and evaluate counterfactual state-dependence (varying $z_t$ at fixed $a_t$), 16-way / 15-named inverse tool recovery, and strict causal leakage.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Five-seed model comparison on held-out real transitions ($332$ test transitions, $5$ seeds on ARM64 CPU; mean $\pm$ std) \tagMeasured{}.}
+\label{tab:multiseed}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+\textbf{Held-Out Test Metric} & \textbf{\texttt{linear}} & \textbf{\texttt{linear\_intact}} & \textbf{\texttt{nonlinear\_gated}} & \textbf{\texttt{nl\_gated\_intact}} \\
+\midrule
+Trainable parameters & $38{,}496$ & $69{,}696$ & $69{,}312$ & $100{,}512$ \\
+Stage 1 text eff.\ rank ($\uparrow$) & \textbf{4.19 $\pm$ 0.21} & 2.79 $\pm$ 0.43 & 3.82 $\pm$ 0.19 & 2.63 $\pm$ 0.12 \\
+Stage 2 text eff.\ rank & 2.94 $\pm$ 0.16 & 5.11 $\pm$ 2.14 & 2.89 $\pm$ 0.25 & 4.97 $\pm$ 2.11 \\
+In-basis $\text{dyn}/\text{pers}$ ($\downarrow$) & 0.2525 $\pm$ 0.0080 & 0.1496 \emph{(illusion)} & 0.2654 $\pm$ 0.0080 & 0.1431 \emph{(illusion)} \\
+\textbf{Fixed-BGE pred cosine} ($\uparrow$) & \textbf{0.8602 $\pm$ 0.0037} & 0.8392 $\pm$ 0.0093 & 0.8574 $\pm$ 0.0016 & 0.8420 $\pm$ 0.0069 \\
+\textbf{4-way action Top-1 (text)} & \textbf{83.1\% $\pm$ 2.7\%} & 78.8\% $\pm$ 8.2\% & 79.8\% $\pm$ 2.2\% & 76.3\% $\pm$ 7.7\% \\
+4-way action Top-1 (multiview) & \textbf{86.4\% $\pm$ 1.3\%} & 85.5\% $\pm$ 4.4\% & 82.4\% $\pm$ 1.9\% & 83.3\% $\pm$ 7.2\% \\
+332-way R@1 (fixed-BGE / learned) & 1.57\% / 2.83\% & 2.05\% / 4.58\% & \textbf{2.35\% / 3.86\%} & 2.53\% / 3.80\% \\
+Counterfactual $\Delta$ std (seeds) & $0.0000$ ($0/5$) & $0.0000$ ($0/5$) & \textbf{0.2375 ($5/5$)} & 0.0800 ($5/5$) \\
+Inverse tool Top-1 (16w / 15n) & \textbf{84.0\% / 85.9\%}\textsuperscript{$\dagger$} & 77.8\% / 79.8\%\textsuperscript{$\ddagger$} & \textbf{84.5\% / 86.4\%}\textsuperscript{$\dagger$} & 78.5\% / 80.6\%\textsuperscript{$\ddagger$} \\
+Causal leakage max diff & \textbf{0.0} (5/5 pass) & \textbf{0.0} (5/5 pass) & \textbf{0.0} (5/5 pass) & \textbf{0.0} (5/5 pass) \\
+\bottomrule
+\end{tabularx}
+\vspace{0.2em}
+\raggedright\scriptsize\textsuperscript{$\dagger$}Post-hoc linear/ridge probe on frozen JEPA latents. \textsuperscript{$\ddagger$}Jointly trained INTACT inverse-action head ($\lambda_{\text{inv}} = 0.5$).
+\end{table}
+
+\paragraph{Explicit Negative Results and Scope Boundaries \tagMeasured{}.}
+Table~\ref{tab:multiseed} establishes two disciplined findings:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+  \item \textbf{Joint INTACT degrades representation fidelity despite lower in-basis MSE:} Joint INTACT lowers in-basis $\text{dyn}/\text{pers}$ ($0.1496$ vs.\ $0.2525$) and lifts Stage~2 rank ($5.11$ vs.\ $2.94$), yet the fixed-BGE probe exposes clear degradation: fixed-BGE cosine drops from $0.8602$ to $0.8392$, Stage~1 text rank falls from $4.19$ to $2.79$, 4-way text ranking drops from $83.1\%$ to $78.8\%$, and 16-way inverse tool Top-1 drops to $77.8\%$ (joint) versus $84.0\%$ (\texttt{linear}) and $84.5\%$ (\texttt{nonlinear\_gated}) achieved by a post-hoc probe on frozen JEPA latents.
+  \item \textbf{Nonlinear gating breaks counterfactual invariance but does not yet beat linear 4-way ranking at $N=1{,}068$:} \texttt{nonlinear\_gated} achieves genuine state-dependent counterfactual deltas ($\text{cf\_std} = 0.2375 \pm 0.0193$, $\text{max\_abs\_dev} = 2.0478$, $5/5$ seeds vs.\ $0.0000$ on $0/5$ seeds for \texttt{linear}) and lifts 332-way retrieval slightly ($2.35\%$ vs.\ $1.57\%$ fixed-BGE R@1; $3.86\%$ vs.\ $2.83\%$ learned R@1), but trails \texttt{linear} slightly on 4-way action ranking ($79.8\%$ vs.\ $83.1\%$ text; $82.4\%$ vs.\ $86.4\%$ multiview). Consequently, \texttt{linear} remains Jin 2's default head at $N=1{,}068$.
+\end{enumerate}
+
+\subsection{Offline \texttt{ShortHopsGraph} Multi-Step Planning and Negative Controls \tagMeasured{}}
+\label{sec:shorthops}
+
+To test Short Hops, Long Plans~\cite{shorthops2026} directly on Jin 2 latents, we construct a train-only transition graph over the $93$ training sessions ($1{,}068$ transitions): $48$ latent clusters, $658$ directed edges for \texttt{linear} ($41.6\text{ ms}$ build) and $679$ edges for \texttt{nonlinear\_gated} ($45.2\text{ ms}$ build), spanning $58$ observed tool bigrams across $14$ tools. Across $5$ seeds, we compare \texttt{ShortHopsGraph} against \texttt{direct\_1step\_greedy} and \texttt{open\_loop\_rollout} on held-out session-ordered chains ($H \in \{2,3,4\}$; $n = 300, 269, 239$), exact-state chains ($n = 23, 14, 9$), and four negative-control suites.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Offline \texttt{ShortHopsGraph} planning vs.\ greedy and open-loop rollout on \texttt{linear} latents (5-seed mean) \tagMeasured{}.}
+\label{tab:shorthops}
+\begin{tabularx}{\linewidth}{@{}Xrrrrr@{}}
+\toprule
+\textbf{Suite / Horizon (\texttt{linear})} & \shortstack[r]{\textbf{Greedy}\\\textbf{Top-1 / Inv.}} & \shortstack[r]{\textbf{Open-Loop}\\\textbf{Top-1 / Inv.}} & \shortstack[r]{\textbf{SHG}\\\textbf{Sel.\ Top-1}} & \shortstack[r]{\textbf{SHG}\\\textbf{Ovr.\ Top-1}} & \shortstack[r]{\textbf{SHG}\\\textbf{Abst.\ / Inv.}} \\
+\midrule
+Session chains $H=2$ ($n=300$) & 44.2\% / 6.9\% & 44.5\% / 6.3\% & \textbf{49.9\%} & 38.9\% & 22.1\% / \textbf{0.0\%} \\
+Session chains $H=3$ ($n=269$) & 39.9\% / 8.8\% & 41.1\% / 8.6\% & \textbf{47.2\%} & 37.0\% & 21.7\% / \textbf{0.0\%} \\
+Session chains $H=4$ ($n=239$) & 38.4\% / 8.1\% & 40.6\% / 7.3\% & \textbf{44.3\%} & 34.5\% & 22.3\% / \textbf{0.0\%} \\
+Exact chains $H=2$ ($n=23$) & 71.3\% / 4.3\% & 69.6\% / 5.2\% & \textbf{76.3\%} & 61.7\% & 18.3\% / \textbf{0.0\%} \\
+Misleading neighbors ($n=281$) & 85.4\% / 14.6\% & --- & \textbf{100.0\%} & 80.5\% & 19.5\% / \textbf{0.0\%} \\
+Unreachable OOD goal ($n=50$) & 0.0\% abst. & --- & --- & --- & \textbf{100.0\%} / \textbf{0.0\%} \\
+Unseen precondition ($n=19$) & 100.0\% inv. & --- & --- & --- & \textbf{100.0\%} / \textbf{0.0\%} \\
+Unseen prev.\ tool ($n=50$) & 0.0\% abst. & --- & --- & --- & \textbf{100.0\%} / \textbf{0.0\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Safety Gain vs.\ Coverage Trade-Off \tagMeasured{}.}
+Across both \texttt{linear} (Table~\ref{tab:shorthops}) and \texttt{nonlinear\_gated} (where greedy/open-loop incur $6.3$--$9.0\%$ invalid transitions on chains and $17.2\%$ on misleading neighbors), \texttt{ShortHopsGraph} completely eliminates invalid transitions ($0.0\%$), achieves $100.0\%$ abstention across all $3$ unreachable controls, achieves $100.0\%$ Top-1 when answered on misleading neighbors ($226.2/281$ answered for \texttt{linear}, $224.0/281$ for \texttt{nonlinear\_gated}), and boosts selective precision by $+4$--$7$ pp across $H=2..4$ at $0.33$--$0.37\text{ ms/query}$ (terminal waypoint fixed-BGE cosine $0.888$--$0.890$). Equally important is the explicit coverage cost: abstaining on $\approx 22\%$ of chain queries ($21.7$--$22.3\%$ \texttt{linear}, $21.6$--$21.9\%$ \texttt{nonlinear\_gated}) lowers unconditional overall Top-1 below greedy and open-loop baselines.
+
+\subsection{External Research Evaluation: LeWM and SADL \tagMeasured{} / \tagReported{}}
+\label{sec:lewm-sadl}
+
+\emph{Separation from Jin~2's deployed model:} The three distinct sub-studies below evaluate upstream MIT-licensed visual JEPA world models---\texttt{lucas-maes/le-wm} (\texttt{8edfeb33}~\cite{lewm2026}), \texttt{zju3dv/SADL} (\texttt{dc19e236}, PR~\#8~\cite{sadl2026}), and the released checkpoint \texttt{quentinll/lewm-pusht} (\texttt{22b330c2}, MIT, $18{,}034{,}478 = 18.03\text{M}$ params)---on Apple M1 Max unified memory / MPS (\texttt{PyTorch 2.14.1}, \texttt{transformers 4.57.6}, \texttt{stable-worldmodel 0.1.1}). They inform future visual JEPA design and do not evaluate Jin~2's deployed Rust model.
+
+\paragraph{Sub-Study 1: Recipe Reconciliation and SADL PR~\#8 Causal BatchNorm Verification \tagMeasured{}.}
+Upstream inspection reconciles key recipe differences between \texttt{le-wm} ($10$ epochs in paper Appendix~E / $100$ in repo YAML, $\text{lr}=5\times 10^{-5}$, $B=128$, $T=4$, $\lambda_{\text{SIGReg}}=0.09 \Rightarrow \lambda\cdot B = 11.52$) and \texttt{SADL} ($1$ epoch, $\text{lr}=5\times 10^{-4}$, $B=256$, $T=8$, $\lambda_{\text{SIGReg}}=0.015 \Rightarrow \lambda\cdot B = 3.84$) \tagReported{}. Perturbing future frames ($t = T-1$) during training confirms severe future-to-present leakage under default pooled projector BatchNorm: at $T=4$ ($B=8, D=192$), $t=0$ outputs shift by $\text{max\_abs\_diff} = 1.061$ with future-to-present gradient $0.359$ ($0.694 / 0.202$ at $T=8$; $1.043 / 0.120$ on $5\times 3$ sliding \texttt{pred\_proj}; $0.894 / 0.475$ end-to-end in upstream \texttt{le-wm}). Enabling SADL PR~\#8 \texttt{--temporal-causal-bn} reduces every forward diff and future-to-present gradient to \textbf{exact $0.0$} ($100\%$ leakage elimination across train and eval modes).
+
+\paragraph{Sub-Study 2: Released Upstream Checkpoint Evaluation (\texttt{quentinll/lewm-pusht}) \tagMeasured{}.}
+This sub-study evaluates \emph{released upstream weights} (strict \texttt{state\_dict} load, $18.03\text{M}$ params)---and \emph{not} the 80-step diagnostic models of Sub-Study~3---via upstream \texttt{CEMSolver} ($300$ samples $\times 30$ iterations, $\text{horizon}=5$) on two custom $10$-episode online reachable \texttt{swm/PushT-v1} suites with \textbf{25-step reachable goals and a 50-step execution budget} (not directly comparable to 300-episode offline expert splits in LeWM/SADL papers \tagReported{}):
+\begin{itemize}[leftmargin=1.4em,itemsep=0.15em]
+  \item \textbf{SmoothPush expert-scale (10 ep):} \texttt{lewm-pusht} reaches \textbf{$6/10$ ($60.0\%$)} success (mean final L2 $177.66$; amortized planning time \textbf{$70.53\text{ ms/env step}$}; mean recorded replan-call duration \textbf{$17.63\text{ s}$}, range $13.03$--$22.23\text{ s}$) vs.\ \textbf{$0/10$ ($0.0\%$)} random (L2 $473.67$).
+  \item \textbf{WeakPolicy larger-action OOD (10 ep):} \texttt{lewm-pusht} reaches \textbf{$3/10$ ($30.0\%$)} success (mean final L2 $306.29$; amortized planning time \textbf{$94.94\text{ ms/env step}$}; mean recorded replan-call duration \textbf{$23.74\text{ s}$}, range $20.22$--$27.25\text{ s}$) vs.\ \textbf{$1/10$ ($10.0\%$)} random (L2 $527.00$).
+\end{itemize}
+
+\paragraph{Sub-Study 3: Bounded 5-Seed Hidden-Variance Diagnostic \tagMeasured{}.}
+Separately from Sub-Study~2, we run a bounded $5$-seed diagnostic ($5$ epochs $= 80$ optimizer steps/run, $B=32$, $\lambda_{\text{SIGReg}} = 0.36$ matching the explicit $\lambda\cdot B$ prefactor $0.36\times 32 = 0.09\times 128 = 11.52$, not full recipe equivalence; seeds $0..4$; $400.2\text{ s}$ total on MPS) over $512$ real \texttt{swm/PushT-v1} pixel windows ($112\times 112$, $T=4$, $\text{frameskip}=5$) using the full $18.0\text{M}$-param ViT-Tiny/14 + projector + ARPredictor. \textbf{Scope disclaimer:} this is a bounded 80-step / 512-window diagnostic, \emph{explicitly not} a full 100-epoch or full-dataset PushT reproduction.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{External research evaluation (Sub-Study~3): bounded 5-seed PushT hidden-variance diagnostic ($80$ steps/run, $512$ windows, $18.0\text{M}$ params, Apple M1 Max / MPS; NOT a full 100-epoch reproduction) \tagMeasured{}.}
+\label{tab:lewm-sadl}
+\begin{tabularx}{\linewidth}{@{}Xrrrrr@{}}
+\toprule
+\textbf{Variant (5 seeds)} & \shortstack[r]{\textbf{Enc.\ Cent.}\\\textbf{Energy}} & \shortstack[r]{\textbf{Enc.\ / Proj.}\\\textbf{Var Mean}} & \shortstack[r]{\textbf{Enc.\ Eff.}\\\textbf{Rank ($<15$)}} & \shortstack[r]{\textbf{Hidden-Var}\\\textbf{Criterion\textsuperscript{$\star$}}} & \shortstack[r]{\textbf{Mean Wall}\\\textbf{Time}} \\
+\midrule
+\texttt{lewm\_baseline\_bn} & \textbf{0.0016\%} & $1.6\times 10^{-5}$ / $0.0378$ & 5.08 ($5/5$) & \textbf{5 / 5 (100\%)} & 24.21 s \\
+\texttt{lewm\_sadl\_causal\_off} & \textbf{33.51\%} & $0.335$ / $0.384$ & 3.79 ($5/5$) & \textbf{0 / 5 (0\%)} & 26.62 s \\
+\texttt{lewm\_sadl\_causal\_on} & \textbf{38.78\%} & $0.388$ / $0.401$ & 3.71 ($5/5$) & \textbf{0 / 5 (0\%)} & \textbf{27.66 s\textsuperscript{$\dagger$}} \\
+\bottomrule
+\end{tabularx}
+\vspace{0.2em}
+\raggedright\scriptsize\textsuperscript{$\star$}Verified hidden-variance criterion: $\text{meanVar}(H)<10^{-3}$ and $\text{meanVar}(Z)\ge 10^{-2}$. \textsuperscript{$\dagger$}$+3.89\%$ vs.\ SADL causal OFF ($26.62\text{ s}$); $+14.25\%$ vs.\ baseline ($24.21\text{ s}$).
+\end{table}
+
+Table~\ref{tab:lewm-sadl} mirrors our Jin~2 fixed-BGE finding in pixel space: all $5/5$ \texttt{lewm\_baseline\_bn} runs met the hidden-variance criterion ($\text{meanVar}(H)<10^{-3}$ and $\text{meanVar}(Z)\ge 10^{-2}$), with $0.0016\%$ centered encoder energy while projector variance was roughly $2{,}300\times$ encoder variance ($0.0378$ vs.\ $1.6\times 10^{-5}$). SADL removed the hidden-variance criterion ($0/5$, raising centered encoder energy to $33.51\%$ causal OFF / $38.78\%$ causal ON), \textbf{while encoder effective rank remained low ($5.08 / 3.79 / 3.71$, all $5/5 < 15$)}---indicating recovery from a low-amplitude mean-dominated representation rather than broad spectral capacity recovery or downstream control improvement from those 80-step models. Enabling PR~\#8 \texttt{--temporal-causal-bn} removed $100\%$ of temporal leakage at $+3.89\%$ wall time within SADL ($26.62\text{ s} \to 27.66\text{ s}$; $+14.25\%$ relative to the $24.21\text{ s}$ baseline).
+
 % -------------------------------------------------------------------------
 % Section 6
 % -------------------------------------------------------------------------
 \section{Limitations, Qualification Gates, and Roadmap}
 
 \paragraph{Current Limitations \tagCode{} / \tagMeasured{}.}
-(1)~\emph{Linear additive dynamics}: Eq.~\eqref{eq:dynamics} cannot represent state-action cross-terms or multimodal branching outcomes. (2)~\emph{Uncalibrated geometry}: latent RMSE is not a calibrated probability; downstream consumers must either treat it as unverified reference data (Zen) or fit an independent calibrated policy (Enso/Kai). (3)~\emph{Sample size}: the live consumer study covers $20$ held-out transitions across $17$ unseen sessions and establishes integration acceptance, not a production qualification proof; all bundles remain \texttt{development} (\texttt{not\_qualified}).
+(1)~\emph{Small-N capacity vs.\ nonlinearity}: Eq.~\eqref{eq:dynamics} is linear and additive; while \texttt{nonlinear\_gated} breaks counterfactual invariance ($\text{cf\_std}=0.2375$), it slightly trails \texttt{linear} on 4-way ranking ($79.8\%$ vs.\ $83.1\%$) at $N=1{,}068$. (2)~\emph{Uncalibrated geometry and basis illusions}: latent RMSE is not a calibrated probability, and in-basis metrics can mask degradation (as caught by our fixed-BGE probe on joint INTACT and by pre-projector audits on LeWM BN). (3)~\emph{Abstention coverage trade-off}: offline \texttt{ShortHopsGraph} achieves $0.0\%$ invalid transitions and $100\%$ unreachable abstention at the cost of $\approx 22\%$ abstention on chains. (4)~\emph{Sample and qualification scope}: live consumer acceptance covers $20$ transitions ($17$ sessions); the separate external LeWM+SADL evaluation covers $10$-episode custom 25-step reachable PushT suites (released upstream weights) and a separate $80$-step / $512$-window hidden-variance diagnostic (not a full 100-epoch reproduction, with encoder effective rank remaining $<15$ across all runs); and all Jin 2 bundles remain \texttt{development} (\texttt{not\_qualified}).
 
 \paragraph{Qualification Gates and Roadmap \tagProposed{}.}
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.25em]
   \item \textbf{Enso 1 Shadow-Routing Calibration} \tagProposed{}: Adapt Jin 2's latent dimension (e.g., fitting at $d = 16$, learning a versioned $32 \to 16$ projection head, or widening Enso's feature vector) and pass counterfactual holdout gating on cost, latency, and task success before any shadow-to-live promotion.
-  \item \textbf{Nonlinear Predictors \& V-JEPA 2.1 Visual Encoders} \tagProposed{}: Benchmark low-rank bilinear or MLP residual dynamics and frozen V-JEPA 2.1 visual feature streams directly against the Jin 2 linear baseline on disjoint real provenance splits.
-  \item \textbf{Jin 2 $\leftrightarrow$ Sekai 1 Sparse Belief Graphs \& Active Inference} \tagProposed{}: Compose Jin 2 one-step predictions inside \textbf{Sekai 1}'s sparse local belief graphs for simulation-only active inference, enforcing independent feasibility checks and separate execution authorization in line with Short Hops, Long Plans~\cite{shorthops2026} and Preplay~\cite{preplay2026}.
+  \item \textbf{Larger-Scale Nonlinear Predictors \& Causal-BN Visual Encoders} \tagProposed{}: Scale \texttt{nonlinear\_\allowbreak gated} beyond $N=1{,}068$ and integrate frozen dense visual encoders (V-JEPA 2.1 or SADL-stabilized causal-BN visual world models) evaluated strictly with fixed-reference probes and pre-projector variance audits.
+  \item \textbf{Jin 2 $\leftrightarrow$ Sekai 1 Sparse Belief Graphs} \tagProposed{}: Promote offline \texttt{ShortHopsGraph} feasibility gating into live \textbf{Sekai 1} sparse local belief graphs for simulation-only active inference with independent execution authorization~\cite{shorthops2026,preplay2026}.
 \end{enumerate}
 
 % -------------------------------------------------------------------------
 % References
 % -------------------------------------------------------------------------
-\begin{thebibliography}{9}
+\begin{thebibliography}{11}
 \small
 
 \bibitem{assran2023ijepa}
@@ -386,6 +500,16 @@ Preplay Authors.
 P.~H. Sch\"onemann.
 \newblock A generalized solution of the orthogonal Procrustes problem.
 \newblock \emph{Psychometrika}, 31(1):1--10, 1966.
+
+\bibitem{lewm2026}
+L.~Maes et~al.
+\newblock LeWorldModel (LeWM): End-to-End Joint-Embedding Predictive World Models from Raw Pixels.
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2603.19312}.
+
+\bibitem{sadl2026}
+J.~Sun, H.~Zhao, and G.~Zhang.
+\newblock Spectral and Excitation Anti-Collapse Diagnostics for Latent World Models (SADL).
+\newblock \emph{arXiv preprint}, 2026. \texttt{arXiv:2611.21596}.
 
 \end{thebibliography}
 

@@ -57,7 +57,8 @@ Jin 2 builds directly on **Jin 1** (Hanzo's preserved 2023–2025 visual JEPA ex
 - **Platonic Representations with JEPAs (2026, `arXiv:2610.39302`)** `[reported]` — Motivates pairing independent views of the **same state** into a shared latent space while keeping same-state cross-view alignment strictly separate from `(state, action, next_state)` dynamics.
 - **VICReg (2021, `arXiv:2105.04906`) vs. SIGReg-inspired Sliced-Gaussian Regularization (`LeJEPA` 2025 `arXiv:2511.08544`, `EB-JEPA` 2026 `arXiv:2602.03604`)** `[reported]` / `[measured]` — Jin 2 adopts VICReg-style variance/covariance regularization as its default anti-collapse objective and benchmarks a clean-room sliced-Gaussian ablation on both synthetic and real trajectories (where sliced-Gaussian collapses to effective rank `1.18`, validating variance/covariance as default).
 - **V-JEPA 2.1 (2026, `arXiv:2603.14482`)** `[reported]` / `[proposed]` — Dense and intermediate-layer visual encoders are candidate frozen visual feature extractors for future multimodal Jin 2+ extensions; not loaded in Jin 2's current text/structured evaluation.
-- **Short Hops, Long Plans (2026, `arXiv:2612.11606`) & Preplay (2026, `arXiv:2612.21260`)** `[reported]` / `[proposed]` — Reinforce that latent proximity is **not** a feasibility proof or execution guarantee. Jin 2 intentionally bounds inference to one-step (`horizon: 1`) candidate ranking; sparse belief graphs and simulation-only active inference belong to the `[proposed]` **Jin 2 ↔ Sekai 1** integration layer.
+- **Short Hops, Long Plans (2026, `arXiv:2612.11606`) & Preplay (2026, `arXiv:2612.21260`)** `[reported]` / `[measured]` / `[proposed]` — Reinforce that latent proximity is **not** a feasibility proof or execution guarantee. Jin 2 bounds online serving to one-step (`horizon: 1`) candidate ranking and now benchmarks an offline `ShortHopsGraph` planner (Section 4.5 `[measured]`) that eliminates invalid transitions (`0.0%`) and abstains `100.0%` on unreachable negative controls; live sparse belief graphs and simulation-only active inference belong to the `[proposed]` **Jin 2 ↔ Sekai 1** integration layer.
+- **LeWM (`arXiv:2603.19312`) & SADL (`arXiv:2611.21596`)** `[reported]` / `[measured]` — Action-conditioned pixel-level JEPA world modeling (LeWM) and hidden-variance / excitation diagnostics with causal temporal BatchNorm (SADL PR #8). Section 4.6 documents an independent **external research evaluation** (separate from Jin 2's deployed model) covering causal-BN leakage elimination, released PushT checkpoint planning, and a bounded 5-seed hidden-variance diagnostic.
 
 ---
 
@@ -135,6 +136,58 @@ All results below are strictly sanitized aggregate statistics from pinned develo
 | **Live Kai 2** (`/v1/decisions`, paired) | 18/20 (90.0%) | **18/20 (90.0%, ±0.0 pp)** | 2 wins / 2 losses / 16 ties; **1 conservative `__jin_abstain__`** exercised |
 | **Enso 1 Advice Contract** | — | **20/20 valid `hanzo.jin.enso_advice.v1`** | `route_override: false`, `calibration_status: "uncalibrated"`, negative `scope_mismatch` fail-closed verified |
 
+### 4.4 Multi-Seed Fixed-Reference Probe, Joint INTACT, and Nonlinear Gated Ablations (`[measured]`)
+
+- **Protocol:** `5` model seeds (`17, 23, 31, 42, 59`) on the exact zero-leakage Hanzo corpus (`1,068` train / `354` dev / `332` test transitions across `156` sessions; frozen `BAAI/bge-small-en-v1.5` @ `5c38ec7c`; `d = 32`, `600` steps, ARM64 CPU, `724.9 s` total wall time). Stage 0 frozen inputs are non-collapsed on held-out test (`eff_rank`: `70.85` text, `17.22` structured, `10.04` action; raw BGE persistence cosine `0.739` text / `0.955` structured). A train-only ridge probe (`alpha = 10.0`) maps predicted latents back to frozen BGE space to catch checkpoint-basis illusions.
+
+| 5-Seed Held-Out Test Metric (`mean ± std`) | `linear` (`38,496` params) | `linear_intact` (`69,696` params) | `nonlinear_gated` (`69,312` params) | `nonlinear_gated_intact` (`100,512` params) |
+|---|---:|---:|---:|---:|
+| Stage 1 text effective rank (`↑`) | **4.19 ± 0.21** | 2.79 ± 0.43 | 3.82 ± 0.19 | 2.63 ± 0.12 |
+| Stage 2 text effective rank | 2.94 ± 0.16 | 5.11 ± 2.14 | 2.89 ± 0.25 | 4.97 ± 2.11 |
+| Dynamics / Persistence MSE (`↓`, in-basis) | 0.2525 ± 0.0080 | 0.1496 ± 0.0104 *(basis illusion)* | 0.2654 ± 0.0080 | 0.1431 ± 0.0233 *(basis illusion)* |
+| **Fixed-BGE Pred Cosine (`↑`)** | **0.8602 ± 0.0037** | 0.8392 ± 0.0093 | 0.8574 ± 0.0016 | 0.8420 ± 0.0069 |
+| **4-Way Action Top-1 (text / multiview)** | **83.1% / 86.4%** | 78.8% / 85.5% | 79.8% / 82.4% | 76.3% / 83.3% |
+| 332-Way Next-State R@1 (fixed-BGE / learned) | 1.57% / 2.83% | 2.05% / 4.58% | **2.35% / 3.86%** | 2.53% / 3.80% |
+| Counterfactual Δ Std (`cf_std`, seeds state-dep.) | 0.0000 (`0/5`) | 0.0000 (`0/5`) | **0.2375 ± 0.0193 (`5/5`)** | 0.0800 ± 0.0146 (`5/5`) |
+| Inverse Tool Top-1 (16-way / 15-named) | **84.0% / 85.9%** *(post-hoc)* | 77.8% / 79.8% *(joint)* | **84.5% / 86.4%** *(post-hoc)* | 78.5% / 80.6% *(joint)* |
+| Causal Leakage Max Diff (all 5 seeds) | **0.0** (pass) | **0.0** (pass) | **0.0** (pass) | **0.0** (pass) |
+
+*Scope boundaries & findings (`[measured]`):*
+1. **Fixed-reference probe catches a latent-metric illusion in joint INTACT:** Adding a joint inverse-action head (`inverse_weight = 0.5`) lowers in-basis `dyn/pers` (`0.1496` vs `0.2525`) and inflates Stage 2 rank (`5.11` vs `2.94`), yet **degrades** fixed-BGE cosine (`0.839` vs `0.860`), Stage 1 text rank (`2.79` vs `4.19`), 4-way text ranking (`78.8%` vs `83.1%`), and 16-way inverse tool Top-1 (`77.8%` joint vs `84.0–84.5%` post-hoc probe on frozen JEPA latents).
+2. **State-dependent counterfactuals vs. small-N ranking trade-off:** `nonlinear_gated` genuinely breaks linear counterfactual invariance (`cf_std = 0.2375` vs `0.0000`, `max_abs_dev = 2.0478`, `5/5` seeds) and lifts 332-way retrieval slightly (`2.35%` vs `1.57%` fixed-BGE R@1; `3.86%` vs `2.83%` learned R@1), but slightly trails `linear` on 4-way ranking (`79.8%` vs `83.1%` text; `82.4%` vs `86.4%` multiview) at `N = 1,068`. `linear` remains Jin 2's default head at current corpus scale.
+
+### 4.5 Offline `ShortHopsGraph` Multi-Step Planning & Negative Controls (`[measured]`)
+
+- **Protocol:** Train-only transition graph built from `93` train sessions / `1,068` transitions (`48` clusters, `658` directed edges in `41.6 ms` for `linear`; `679` edges in `45.2 ms` for `nonlinear_gated`; `58` observed tool bigrams across `14` tools), evaluated across `5` seeds against `direct_1step_greedy` and `open_loop_rollout` on session-ordered chains (`H = 2, 3, 4`: `n = 300, 269, 239`), exact-state chains (`n = 23, 14, 9`), and four negative-control suites.
+
+| Suite / Horizon (`linear`, 5-seed mean) | Greedy Top-1 / Invalid | Open-Loop Top-1 / Invalid | `ShortHopsGraph` Selective Top-1 (`when_answered`) | `ShortHopsGraph` Overall Top-1 / Abstain / Invalid |
+|---|---:|---:|---:|---:|
+| Session-ordered `H = 2` (`n = 300`) | 44.2% / 6.9% | 44.5% / 6.3% | **49.9%** (`+5.4–5.7 pp`) | 38.9% / 22.1% / **0.0%** |
+| Session-ordered `H = 3` (`n = 269`) | 39.9% / 8.8% | 41.1% / 8.6% | **47.2%** (`+6.1–7.3 pp`) | 37.0% / 21.7% / **0.0%** |
+| Session-ordered `H = 4` (`n = 239`) | 38.4% / 8.1% | 40.6% / 7.3% | **44.3%** (`+3.7–5.9 pp`) | 34.5% / 22.3% / **0.0%** |
+| Misleading neighbors (`n = 281`) | 85.4% / 14.6% | — | **100.0%** (`226.2/281` ans.) | 80.5% / 19.5% / **0.0%** |
+| Unreachable controls (`50` OOD / `19` prec. / `50` prev-tool) | 0.0% abst. (100% inv. prec.) | — | — | **100.0% abstention** on all 3 controls |
+
+*Scope boundaries & findings (`[measured]`):* Across both `linear` and `nonlinear_gated` (where greedy/open-loop incur `6.3–9.0%` invalid transitions on chains and `17.2%` on misleading neighbors), `ShortHopsGraph` **eliminates invalid transitions (`0.0%`)**, achieves **`100.0%` abstention on all 3 unreachable negative controls** and **`100.0%` Top-1 when answered on misleading neighbors**, and boosts selective precision by **`+4–7 pp` across `H = 2..4`** (`0.33–0.37 ms/query` for `linear`, terminal waypoint fixed-BGE cosine `0.888–0.890`). **Explicit trade-off:** `~22%` abstention lowers unconditional overall Top-1 below greedy and open-loop baselines.
+
+### 4.6 External Research Evaluation: LeWM + SADL (`[measured]` / `[reported]`)
+
+> **Separation from Jin 2's Deployed Model:** The three sub-studies below are an independent external research evaluation of upstream MIT-licensed visual world models — `lucas-maes/le-wm` (`8edfeb33`, `arXiv:2603.19312`), `zju3dv/SADL` (`dc19e236`, `arXiv:2611.21596`, PR #8), and the released `quentinll/lewm-pusht` checkpoint (`22b330c2`, `18.03M` params) — executed on Apple M1 Max unified memory / MPS (`PyTorch 2.14.1`, `transformers 4.57.6`, `stable-worldmodel 0.1.1`). They do **not** evaluate Jin 2's deployed Rust model.
+
+1. **Sub-Study 1 — SADL PR #8 `--temporal-causal-bn` Leakage Verification (`[measured]`):** Default pooled BatchNorm leaks future frames into present `t=0` latents during training (`T=4`: `max_abs_diff = 1.061`, `grad_wrt_future = 0.359`; `T=8`: `0.694` / `0.202`; `5×3` sliding `pred_proj`: `1.043` / `0.120`; end-to-end `le-wm`: `0.894` projector / `0.475` `pred_proj`). Enabling `--temporal-causal-bn` eliminates **100%** of future-frame leakage (`1.061 → 0.0` `max_abs_diff`, `0.359 → 0.0` gradient; exact `0.0` across all train/eval tests).
+2. **Sub-Study 2 — Released Upstream Checkpoint Evaluation: `quentinll/lewm-pusht` (`[measured]`):** Strict `state_dict` load verified (`18,034,478` params); evaluated **released upstream weights** (NOT the 80-step models from Sub-Study 3) via `CEMSolver` (`300 × 30`, `horizon=5`) on custom 10-episode online reachable `swm/PushT-v1` suites with **25-step reachable goals and a 50-step execution budget** (not directly comparable to 300-episode offline expert splits in LeWM/SADL papers `[reported]`):
+   - **SmoothPush expert-scale (10 ep):** **`6/10` (`60.0%`)** success (mean final L2 `177.66`; amortized planning time **`70.53 ms/env step`**; mean recorded replan-call duration **`17.63 s`**, range `13.03–22.23 s`) vs **`0/10` (`0.0%`)** random (L2 `473.67`).
+   - **WeakPolicy larger-action OOD (10 ep):** **`3/10` (`30.0%`)** success (mean final L2 `306.29`; amortized planning time **`94.94 ms/env step`**; mean recorded replan-call duration **`23.74 s`**, range `20.22–27.25 s`) vs **`1/10` (`10.0%`)** random (L2 `527.00`).
+3. **Sub-Study 3 — Bounded 5-Seed Hidden-Variance Diagnostic (`[measured]` — explicitly NOT a full 100-epoch / full-dataset PushT reproduction):** Full `18.0M`-param ViT-Tiny/14 + projector + ARPredictor trained for `5` epochs (`80` optimizer steps/run, `batch_size = 32`, `sigreg_weight = 0.36` matching the explicit `λ·B` prefactor `0.36 × 32 = 0.09 × 128 = 11.52`, not full recipe equivalence) on `512` real `swm/PushT-v1` pixel windows (`112×112`, `T = 4`, `frameskip = 5`, seeds `0..4`, `400.2 s` total on MPS):
+
+| Variant (5 seeds, 80 steps, 512 PushT windows) | Enc. Centered Energy | Enc. / Proj. Var Mean | Enc. Eff. Rank (`<15`) | Hidden-Var Criterion (`meanVar(H)<1e-3` & `meanVar(Z)>=1e-2`) | Mean Wall Time |
+|---|---:|---:|---:|---:|---:|
+| `lewm_baseline_bn` (pooled BN) | **0.0016%** | `1.6e-5` / `0.0378` (`~2,300×`) | 5.08 (`5/5`) | **5 / 5 (100%)** | 24.21 s |
+| `lewm_sadl_causal_off` (SADL, causal BN OFF) | **33.51%** | `0.335` / `0.384` | 3.79 (`5/5`) | **0 / 5 (0%)** | 26.62 s (`+9.97%` vs base) |
+| `lewm_sadl_causal_on` (SADL + PR #8 causal BN ON) | **38.78%** | `0.388` / `0.401` | 3.71 (`5/5`) | **0 / 5 (0%)** | **27.66 s** (`+3.89%` in SADL; `+14.25%` vs base) |
+
+*Scope & takeaway (`[measured]`):* In `lewm_baseline_bn`, all `5/5` runs met the hidden-variance criterion (`meanVar(H) < 1e-3` and `meanVar(Z) >= 1e-2`, with `0.0016%` centered encoder energy while projector variance was roughly `2,300×` encoder variance: `0.0378` vs `1.6e-5`). SADL removed the hidden-variance criterion completely (`0/5`, raising centered encoder energy to `33.51%` causal OFF / `38.78%` causal ON), **while encoder effective rank remained low (`5.08 / 3.79 / 3.71`, all `5/5 < 15`)** — indicating recovery from a low-amplitude mean-dominated representation rather than broad spectral capacity recovery or downstream control improvement from those 80-step models. Enabling PR #8 `--temporal-causal-bn` removed 100% of training-time temporal leakage at `+3.89%` wall time within SADL (`26.62 s → 27.66 s`; `+14.25%` relative to the `24.21 s` baseline).
+
 ---
 
 ## 5. Public Wire Contracts (`[in the code]`)
@@ -154,14 +207,15 @@ All five public wire contracts are defined in JSON Schema (Draft 2020-12) using 
 ## 6. Limitations, Qualification Status & Roadmap
 
 - **Intended use:** Producing structured, scope-bound one-step latent predictions and passing them cleanly into Enso 1, Kai 2, and Zen 7 without leaking tenant scope or misrepresenting latent RMSE as probability.
-- **Current limitations (`[in the code]`):**
-  - One-step residual dynamics are linear and additive (`z_t + W_s z_t + W_a a_t + b`) and cannot represent arbitrary nonlinear state-dependent action interactions.
-  - Latent distances are uncalibrated RMSE values in a checkpoint-specific basis.
+- **Current limitations (`[in the code]` / `[measured]`):**
+  - Default one-step residual dynamics are linear and additive (`z_t + W_s z_t + W_a a_t + b`); while `nonlinear_gated` (`[measured]`) breaks counterfactual invariance (`cf_std = 0.2375`), it slightly trails `linear` on 4-way ranking (`79.8%` vs `83.1%`) at `N = 1,068`.
+  - Latent distances are uncalibrated RMSE values in a checkpoint-specific basis; fixed-reference probes are required to detect basis illusions (as shown by joint INTACT).
+  - Offline `ShortHopsGraph` planning eliminates invalid transitions (`0.0%`) at a `~22%` abstention cost lowering unconditional Top-1; live multi-step execution remains outside Jin 2.
   - All currently evaluated bundles remain `classification: "development"` (`qualification: "not_qualified"`).
 - **Roadmap (`[proposed]`):**
   - Versioned latent projection/retraining adapter for **Enso 1** shadow-to-live counterfactual holdout gating.
-  - Frozen dense visual encoders (e.g., V-JEPA 2.1 family) and nonlinear residual predictors evaluated strictly against the Jin 2 linear baseline.
-  - **Jin 2 ↔ Sekai 1** integration composing Jin 2 one-step latent predictions into sparse local belief graphs for simulation-only active inference with independent feasibility verification.
+  - Scaling `nonlinear_gated` predictors to larger trajectory corpora (`N >> 1,068`) and integrating frozen dense visual encoders (e.g., V-JEPA 2.1 / SADL-stabilized causal-BN backbones) evaluated strictly against the Jin 2 linear baseline with fixed-reference probes.
+  - **Jin 2 ↔ Sekai 1** live integration composing Jin 2 one-step latent predictions and `ShortHopsGraph` feasibility gating into sparse local belief graphs for simulation-only active inference.
 
 ---
 
