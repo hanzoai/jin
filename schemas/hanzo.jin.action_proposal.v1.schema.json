@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/hanzo.jin.action_proposal.v1.schema.json",
+  "title": "Hanzo Jin Discrete Action Proposal (v1)",
+  "description": "INTACT-inspired discrete typed tool-action proposal envelope emitted from (state, goal) latent pairs. Scores are uncalibrated latent inverse-head logits, never calibrated probabilities or execution authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model_id",
+    "bundle_sha256",
+    "scope",
+    "data_policy",
+    "score_semantics",
+    "execution_verified",
+    "proposals"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "hanzo.jin.action_proposal.v1"
+    },
+    "model_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["development", "qualified"]
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "data_policy": {
+      "$ref": "#/$defs/data_policy"
+    },
+    "score_semantics": {
+      "type": "string",
+      "enum": [
+        "latent_action_logit_uncalibrated",
+        "latent_rmse_uncalibrated"
+      ],
+      "description": "Explicitly marks proposal scores as uncalibrated latent-space diagnostics rather than probabilities or feasibility proofs."
+    },
+    "execution_verified": {
+      "type": "boolean",
+      "const": false,
+      "description": "Epistemic safety invariant: action proposals never authorize or verify tool execution."
+    },
+    "top_k": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "proposals": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/proposed_action"
+      }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "scope"],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": ["synthetic", "public", "private"]
+        },
+        "scope": {
+          "oneOf": [
+            { "$ref": "#/$defs/scope" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "classification": { "const": "private" }
+        },
+        "required": ["classification"]
+      },
+      "then": {
+        "properties": {
+          "scope": { "$ref": "#/$defs/scope" }
+        }
+      }
+    },
+    "proposed_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action_id", "score", "rank"],
+      "properties": {
+        "action_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "const": "__jin_abstain__"
+          }
+        },
+        "tool_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "action_kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "score": {
+          "type": "number",
+          "description": "Uncalibrated inverse-head score in latent space. Higher ranks closer to the target transition."
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    }
+  }
+}
