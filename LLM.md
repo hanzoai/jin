@@ -9,7 +9,7 @@ Public repository for Hanzo Jin wire contracts, zero-dependency client SDKs, and
 ## Public vs Private Boundary
 
 This repository is strictly public OSS:
-- **Allowed:** `schemas/` (JSON Schema Draft 2020-12 wire contracts), `sdk/` (Python & TypeScript public client/contract helpers), `examples/` (`curl`, `python`, `typescript`, `go`, `rust`), `MODEL_CARD.md`, `README.md`, `test.sh`, `hanzo.yml`, `.github/workflows/ci.yml`, and preserved historical `jepa/`, `config/`, `images/`, `papers/`.
+- **Allowed:** `schemas/` (JSON Schema Draft 2020-12 wire contracts), `sdk/` (Python & TypeScript public client/contract helpers), `examples/` (`curl`, `python`, `typescript`, `go`, `rust`), `MODEL_CARD.md`, `README.md`, `test.sh`, `hanzo.yml`, `.github/workflows/ci.yml`, and preserved historical [`hanzo-archive/jin-v1`](https://github.com/hanzo-archive/jin-v1), `config/`, `images/`, `papers/`.
 - **Forbidden:** Proprietary training/fitting code, native Rust runtime internals, model weights/bundles, internal hostnames, private LAN IPs, or secrets.
 
 ## Wire Contracts (`schemas/`)

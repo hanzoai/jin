@@ -13,7 +13,7 @@ tags:
 # Jin 2 (`jin-2`): Predictive Latent State & Bounded One-Step Dynamics — Model Card
 
 > **White Paper:** [`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf) ([LaTeX source](./papers/hanzo-jin-whitepaper.tex)) · **Hanzo Research Archive:** [papers.hanzo.ai](https://papers.hanzo.ai)  
-> **Public OSS vs. Proprietary Runtime Boundary:** Jin 2's wire contracts ([`schemas/`](./schemas/)), zero-dependency Python & TypeScript client SDKs ([`sdk/`](./sdk/)), runnable examples ([`examples/`](./examples/)), historical **Jin 1** (2023–2025) visual JEPA research code ([`jepa/`](./jepa/)), and white paper ([`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf)) are open source in this repository. Jin 2's private training/fitting pipelines, native Rust runtime internals, and fitted model weights are proprietary and are not distributed here.
+> **Public OSS vs. Proprietary Runtime Boundary:** Jin 2's wire contracts ([`schemas/`](./schemas/)), zero-dependency Python & TypeScript client SDKs ([`sdk/`](./sdk/)), runnable examples ([`examples/`](./examples/)), historical **Jin 1** (2023–2025) visual JEPA research code ([[`hanzo-archive/jin-v1`](https://github.com/hanzo-archive/jin-v1)](./jepa/)), and white paper ([`papers/hanzo-jin-whitepaper.pdf`](./papers/hanzo-jin-whitepaper.pdf)) are open source in this repository. Jin 2's private training/fitting pipelines, native Rust runtime internals, and fitted model weights are proprietary and are not distributed here.
 
 ---
 
@@ -50,9 +50,9 @@ Every emitted latent vector carries its `model_id`, artifact `bundle_sha256`, `c
 
 ## 2. Lineage: Jin 1 (2023–2025) → Jin 2 (Dec 2026) & Modern JEPA Synthesis
 
-Jin 2 builds directly on **Jin 1** (Hanzo's preserved 2023–2025 visual JEPA experiments in [`jepa/`](./jepa/)) and synthesizes the 2026 JEPA literature:
+Jin 2 builds directly on **Jin 1** (Hanzo's preserved 2023–2025 visual JEPA experiments in [[`hanzo-archive/jin-v1`](https://github.com/hanzo-archive/jin-v1)](./jepa/)) and synthesizes the 2026 JEPA literature:
 
-- **Jin 1 — I-JEPA & Saccade-JEPA (2023–2025)** `[in the code]` / `[reported]` — Historical visual masked-latent and foveated saccade SSL experiments preserved in [`jepa/`](./jepa/) established Hanzo's commitment to predicting abstract latent targets rather than reconstructing raw pixels or tokens.
+- **Jin 1 — I-JEPA & Saccade-JEPA (2023–2025)** `[in the code]` / `[reported]` — Historical visual masked-latent and foveated saccade SSL experiments preserved in [[`hanzo-archive/jin-v1`](https://github.com/hanzo-archive/jin-v1)](./jepa/) established Hanzo's commitment to predicting abstract latent targets rather than reconstructing raw pixels or tokens.
 - **Jin 2 — Multi-View Predictive Latent World Model (Dec 2026)** `[measured]` / `[in the code]` — Generalizes Jin 1 from single-modality visual patches to multi-view agent states and action-conditioned one-step dynamics over frozen, versioned feature spaces.
 - **Platonic Representations with JEPAs (2026, `arXiv:2610.39302`)** `[reported]` — Motivates pairing independent views of the **same state** into a shared latent space while keeping same-state cross-view alignment strictly separate from `(state, action, next_state)` dynamics.
 - **VICReg (2021, `arXiv:2105.04906`) vs. SIGReg-inspired Sliced-Gaussian Regularization (`LeJEPA` 2025 `arXiv:2511.08544`, `EB-JEPA` 2026 `arXiv:2602.03604`)** `[reported]` / `[measured]` — Jin 2 adopts VICReg-style variance/covariance regularization as its default anti-collapse objective and benchmarks a clean-room sliced-Gaussian ablation on both synthetic and real trajectories (where sliced-Gaussian collapses to effective rank `1.18`, validating variance/covariance as default).
