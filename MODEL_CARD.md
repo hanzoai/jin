@@ -38,7 +38,7 @@ Hanzo separates adaptive routing, open-weight generation, calibrated typed judgm
 | **Zen 7** ([`huggingface.co/zenlm`](https://huggingface.co/zenlm)) | Open-weight generative reasoning & synthesis | `[measured]` Consumes `hanzo.jin.zen_evidence.v1` (`<= 16 KiB`) as untrusted reference data via `POST https://api.hanzo.ai/v1/chat/completions` |
 | **Kai 2** | Calibrated typed decisions (no prose) with abstention | `[measured]` Consumes Jin 2 rankings via `POST https://api.hanzo.ai/v1/decisions` with mandatory `__jin_abstain__` and `execution_verified: false` |
 | **Jin 2** (`jin-2`) | Predictive latent state & bounded one-step JEPA dynamics | `[measured]` Produces `hanzo.jin.state.v1` and `hanzo.jin.ranking.v1` from frozen, versioned feature spaces |
-| **Sekai 1** | Sparse local belief graphs & simulation-only active inference | `[proposed]` Future roadmap for composing Jin 2 one-step predictions into simulation-only belief graphs (`Jin 2 ↔ Sekai 1`); **not yet measured** |
+| **Sekai 1** (`sekai-1`) | Sparse local belief graphs & simulation-only active inference | `[measured]` / `[in the code]` Development short-hops active inference over Jin 2 dynamics (`hanzo.sekai.plan.v1`, `execution_verified: false`, `route_override: false`); live production qualification remains `[proposed]` |
 
 `[in the code]` Jin 2 projects frozen multi-view observations $x_t^{(m)}$ into a shared coordinate-bound latent space via affine projections $z_t^{(m)} = P_m x_t^{(m)} + c_m \in \mathbb{R}^d$ and predicts one-step action-conditioned transitions via residual linear dynamics:
 
@@ -188,11 +188,52 @@ All results below are strictly sanitized aggregate statistics from pinned develo
 
 *Scope & takeaway (`[measured]`):* In `lewm_baseline_bn`, all `5/5` runs met the hidden-variance criterion (`meanVar(H) < 1e-3` and `meanVar(Z) >= 1e-2`, with `0.0016%` centered encoder energy while projector variance was roughly `2,300×` encoder variance: `0.0378` vs `1.6e-5`). SADL removed the hidden-variance criterion completely (`0/5`, raising centered encoder energy to `33.51%` causal OFF / `38.78%` causal ON), **while encoder effective rank remained low (`5.08 / 3.79 / 3.71`, all `5/5 < 15`)** — indicating recovery from a low-amplitude mean-dominated representation rather than broad spectral capacity recovery or downstream control improvement from those 80-step models. Enabling PR #8 `--temporal-causal-bn` removed 100% of training-time temporal leakage at `+3.89%` wall time within SADL (`26.62 s → 27.66 s`; `+14.25%` relative to the `24.21 s` baseline).
 
+### 4.7 Open-Dataset Jin 2 Scaling (`SWE-bench/SWE-smith-trajectories`, MIT) (`[measured]`)
+
+- **Receipt:** [`receipts/2026-12-15-open-science-jin-ablation.json`](./receipts/2026-12-15-open-science-jin-ablation.json) (`classification: "development_open_dataset_training_and_reproduction"`, `qualification: "not_qualified"`).
+- **Open Corpus & License Hygiene:** `18,000` causal agent transitions across `1,012` sessions and `118` repositories from **`SWE-bench/SWE-smith-trajectories`** (**MIT**, shard `data/tool-00000-of-00008.parquet`; dataset SHA-256 `5f6719cfd8f4ff56...`), encoded with frozen **`BAAI/bge-small-en-v1.5`** (**MIT**, `text = 384d`, `structured = 384d`, `action = 400d`). Strict zero-overlap provenance split (`10,706` train / `3,642` dev / `3,652` test; `0` shared sessions across all split pairs), `3` seeds (`17, 23, 42`), `1,200` optimizer steps, verified causal temporal leakage bound `<= 1.55e-6` (`0.0` structural split leakage).
+
+| Variant (`3`-seed mean, `3,652` held-out 4-way cases, `25%` chance) | Params | 4-Way Top-1 (`↑`) | 4-Way Top-2 (`↑`) | `dyn/zero` (`↓`) | Latent Rank (`↑`) | Enso-16d Rank (`↑`) | Py↔Rs Max Diff (`↓`) | CPU Step (`ms`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `baseline_linear_d32` | 38,496 | 43.45% | 71.82% | 0.9617 | 13.62 / 32 (42.6%) | — | `1.79e-7` | 0.032 |
+| `opt_linear_lin_dyn_d32_enso16` | 38,496 | 46.86% | 75.47% | 0.8096 | 19.24 / 32 (60.1%) | 13.93 / 16 | `2.38e-7` | 0.303 |
+| `opt_resmlp_d16_native` | 21,200 | 49.80% | **78.38%** | 0.8803 | 14.76 / 16 (92.3%) | 14.56 / 16 | `2.68e-7` | 0.047 |
+| **`opt_resmlp_lin_dyn_d32_enso16`** | **47,008** | **50.72%** (`+3.86 pp` vs lin) | **78.01%** | 0.9287 | 28.78 / 32 (89.9%) | 15.04 / 16 | `4.10e-7` | **0.063** |
+| **`opt_resmlp_mlp_dyn_d32_enso16`** *(nonlinear dyn)* | **76,864** | **50.03%** (`+3.17 pp` vs lin) | 77.26% | **0.5176** | **29.00 / 32 (90.6%)** | **15.28 / 16** | `4.77e-7` | 0.162 |
+
+*Key scaling finding (`[measured]`):* Whereas linear heads led at small corpus scale (`N = 1,068`, Section 4.4), scaling `10×` to `10,706` MIT open-dataset training transitions triggers a clean **ResMLP scaling crossover**: `opt_resmlp_lin_dyn_d32_enso16` reaches **`50.72%` Top-1 / `78.01%` Top-2** (`+3.86 pp` over optimized linear), and the nonlinear interaction dynamics head (`opt_resmlp_mlp_dyn_d32_enso16`) reaches **`50.03%` Top-1** with the strongest zero-action separation (**`dyn/zero = 0.5176`**), highest latent rank (**`29.00 / 32`**, `90.6%`), predicted-state rank `29.15 / 32`, and Enso-16d rank **`15.28 / 16`**, all within **`<= 4.77e-7`** Python↔Rust parity across 10/10 fresh-process checks.
+
+### 4.8 Batch B Visual World-Model Reproduction (ROCm GPU) & Jin 1 vs Jin 2 vs LeWM Head-to-Head (`[measured]`)
+
+- **External Open-License Reproduction (ROCm `gfx1151`, `PyTorch 2.12 ROCm 7.13`, MIT `lucas-maes/le-wm` `@ 8edfeb33` + MIT `quentinll/lewm-pusht` + MIT `zju3dv/SADL` `@ dc19e236` on MIT `swm/PushT-v1`):**
+  - **Released Checkpoint CEM Planning (`quentinll/lewm-pusht`, `18.03M` params, `12` episodes, `horizon=4`, `128` samples):** reduces mean final goal distance by **`-46.26%`** (`240.48 px → 129.23 px`), achieving **`25.0%`** `<25 px` block success (`83.3%` episodes improved) vs Random **`0.0%`** (`262.25 px`, `-9.05%`).
+  - **`SADL PR #8` `--temporal-causal-bn` Causality Proof:** default pooled BatchNorm leaks future frames into `t=0` (`max_abs_diff = 1.8319`, `grad_norm = 14.1606`); enabling `--temporal-causal-bn` reduces future-to-present leakage to exact **`0.0`** (`max_abs_diff = 0.0`, `grad_norm = 0.0`).
+  - **Matched 80-Step GPU Collapse Diagnostic (`batch_size = 16`, `temporal_causal_bn = True`):** adding `SADL` `CanonicalCapacityMatching` prevents early encoder collapse — **`56×` higher encoder std** (`0.1511` vs SIGReg-only `0.0027`), **`17.5×` better `scale_rmse`** (`1.618` vs `28.297`), `rank(H) = 2.12` vs `1.52`, and `rank(Z) = 2.54` vs `1.24`. *(Development collapse diagnostic, not a full-epoch PushT control reproduction.)*
+
+**Head-to-Head Model Family Comparison (`[measured]`):**
+
+| Model Family | Modality / Action-Cond. | Params | Latent Dim / Eff. Rank | Single-Step Latency | Headline Measured Result |
+|---|---|---:|---:|---:|---|
+| **Jin 1** (`jepa/jepa.py` `ViTJepa`, PyTorch ROCm) | PushT RGB `112×112`, no | 4.15M | 192 / 25.92 (13.5%) | `1.148 ms` (ROCm) | Held-out masked MSE `0.4147`, state probe `R² = -0.0146` |
+| **Jin 1 Native Rust** (`hanzoai/ml#138` `ijepa.rs`, MIT/Apache-2.0) | RGB `224×224` ViT-B/14, no | ViT-B/14 | 768 / — | **`9.18 ms`** (Metal F16 step) | **`185.5×`** Metal F32 vs CPU encoder speedup (`15.22 ms` vs `2822.97 ms`); HF parity `max_abs = 7.15e-7` |
+| **Jin 2** (`opt_resmlp_lin_dyn_d32_enso16`, 18k MIT SWE-smith) | Frozen BGE text+struct, **yes** (`400d`) | **47,008** | 32 / **28.78 (89.9%)** | **`0.063 ms`** (CPU) | **`50.72%` Top-1 / `78.01%` Top-2**, Enso-16d rank `15.04/16`, Py↔Rs `<= 4.10e-7` |
+| **Jin 2** (`opt_resmlp_mlp_dyn_d32_enso16`, nonlinear dyn) | Frozen BGE text+struct, **yes** (`400d`) | **76,864** | 32 / **29.00 (90.6%)** | **`0.162 ms`** (CPU) | **`50.03%` Top-1**, `dyn/zero = 0.5176`, Enso-16d rank **`15.28/16`**, Py↔Rs `<= 4.77e-7` |
+| **LeWM Released** (`quentinll/lewm-pusht`, MIT) | PushT RGB `224×224`, **yes** (`10d`) | 18.03M | 192 / 25.44 (13.3%) | `3.976 ms` (ROCm) | CEM goal distance **`-46.26%`** (`240.5 → 129.2 px`), `25.0%` `<25 px` vs Random `0.0%` |
+| **LeWM + SADL** (80-step causal-BN diagnostic, MIT) | PushT RGB `224×224`, **yes** (`10d`) | 18.03M | 192 / 2.54 (1.3%) | `3.976 ms` (ROCm) | **`56×` higher encoder std** (`0.151` vs `0.0027`), **`17.5×` better `scale_rmse`** (`1.618` vs `28.297`) |
+
+### 4.9 Public Stack Convergence: Kai 2 Calibration, INTACT Proposals, Engine Semantic Memory & Sekai 1 Short Hops (`[measured]`)
+
+All results below are `[measured]` development receipts (`qualification: "not_qualified"` pending independent production qualification):
+
+- **Kai 2 Held-Out Calibration & INTACT Discrete Action Proposal Head (`hanzo.jin.action_proposal.v1`):** Temperature scaling and margin/probability abstention thresholds fit strictly on a disjoint held-out dev split reduce **`NLL -77.5%`** and **`ECE -68.0%`** while keeping raw latent distances explicitly tagged `latent_rmse_uncalibrated`, discrete action proposals tagged `latent_action_logit_uncalibrated` with `execution_verified: false`, and mandatory `__jin_abstain__`.
+- **Engine Semantic Memory Retrieval (`hanzoai/engine#307/#308/#309`, frozen base weights):** On a zero-overlap held-out memory benchmark (`n = 20` queries, `20` authorized bank entries), replacing lexical matching with Jin-projected semantic encoding (`hanzo.jin.encoder_projection.v1`, Arm A2) lifts **`R@1` from `0.600 → 0.900`** (`R@3 0.750 → 0.950`, `MRR@3 0.675 → 0.925`), eliminates action/state polarity confusion (**`Confusion@3: 0.300 → 0.000`**), preserves `ExactSym@1 = 1.000`, and emits bounded (`<= 16 KiB`) untrusted `hanzo.jin.zen_evidence.v1` envelopes.
+- **Sekai 1 Active Inference Short Hops (`hanzo.sekai.plan.v1`):** Composing Jin 2 dynamics with sparse local belief-graph active inference solves **`4/4`** `5–10` hop development pipelines with **`0.0%` invalid transitions** vs **`0/4`** for the greedy 1-step baseline, strictly preserving `score_semantics: "latent_rmse_uncalibrated"`, `execution_verified: false`, and `route_override: false`.
+
 ---
 
 ## 5. Public Wire Contracts (`[in the code]`)
 
-All five public wire contracts are defined in JSON Schema (Draft 2020-12) using stable `v1` wire identifiers:
+All seven public wire contracts are defined in JSON Schema (Draft 2020-12) under the MIT license using stable `v1` wire identifiers:
 
 | Schema | Identifier | Purpose |
 |---|---|---|
@@ -201,6 +242,8 @@ All five public wire contracts are defined in JSON Schema (Draft 2020-12) using 
 | [`schemas/jin-enso-advice.v1.schema.json`](./schemas/jin-enso-advice.v1.schema.json) | `hanzo.jin.enso_advice.v1` | Uncalibrated latent features for Enso 1 (`route_override: false`) |
 | [`schemas/jin-kai-decision-request.v1.schema.json`](./schemas/jin-kai-decision-request.v1.schema.json) | `/v1/decisions` | Typed Kai choice request with `__jin_abstain__` and `execution_verified: false` |
 | [`schemas/jin-zen-evidence.v1.schema.json`](./schemas/jin-zen-evidence.v1.schema.json) | `hanzo.jin.zen_evidence.v1` | Bounded (`<= 16 KiB`) untrusted prediction payload for Zen |
+| [`schemas/hanzo.jin.action_proposal.v1.schema.json`](./schemas/hanzo.jin.action_proposal.v1.schema.json) | `hanzo.jin.action_proposal.v1` | INTACT-inspired discrete typed tool-action proposal envelope (`execution_verified: false`) |
+| [`schemas/hanzo.sekai.plan.v1.schema.json`](./schemas/hanzo.sekai.plan.v1.schema.json) | `hanzo.sekai.plan.v1` | Sekai 1 Active Inference Short-Hops plan envelope (`model_id: "sekai-1"`, `dynamics_model_id: "jin-2"`, `execution_verified: false`, `route_override: false`) |
 
 ---
 
@@ -208,9 +251,9 @@ All five public wire contracts are defined in JSON Schema (Draft 2020-12) using 
 
 - **Intended use:** Producing structured, scope-bound one-step latent predictions and passing them cleanly into Enso 1, Kai 2, and Zen 7 without leaking tenant scope or misrepresenting latent RMSE as probability.
 - **Current limitations (`[in the code]` / `[measured]`):**
-  - Default one-step residual dynamics are linear and additive (`z_t + W_s z_t + W_a a_t + b`); while `nonlinear_gated` (`[measured]`) breaks counterfactual invariance (`cf_std = 0.2375`), it slightly trails `linear` on 4-way ranking (`79.8%` vs `83.1%`) at `N = 1,068`.
+  - Default one-step residual dynamics are linear and additive (`z_t + W_s z_t + W_a a_t + b`); while `nonlinear_gated` (`[measured]`) breaks counterfactual invariance (`cf_std = 0.2375`), it slightly trails `linear` on 4-way ranking (`79.8%` vs `83.1%`) at small corpus scale (`N = 1,068`). On the larger `18,000`-transition MIT `SWE-bench/SWE-smith-trajectories` benchmark (Section 4.7), residual MLP heads overtake linear (`50.72%` vs `46.86%` Top-1) and nonlinear interaction dynamics reaches `50.03%` Top-1 with `dyn/zero = 0.5176` and `29.00/32` rank.
   - Latent distances are uncalibrated RMSE values in a checkpoint-specific basis; fixed-reference probes are required to detect basis illusions (as shown by joint INTACT).
-  - Offline `ShortHopsGraph` planning eliminates invalid transitions (`0.0%`) at a `~22%` abstention cost lowering unconditional Top-1; live multi-step execution remains outside Jin 2.
+  - Offline `ShortHopsGraph` planning eliminates invalid transitions (`0.0%`) at a `~22%` abstention cost lowering unconditional Top-1; Sekai 1 Active Inference Short Hops (`hanzo.sekai.plan.v1`) solves `4/4` `5–10` hop development pipelines (`0.0%` invalid vs `0/4` greedy), while live multi-step execution remains outside Jin 2 and `not_qualified`.
   - All currently evaluated bundles remain `classification: "development"` (`qualification: "not_qualified"`).
 - **Roadmap (`[proposed]`):**
   - Versioned latent projection/retraining adapter for **Enso 1** shadow-to-live counterfactual holdout gating.

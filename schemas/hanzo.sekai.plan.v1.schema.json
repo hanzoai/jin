@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.hanzo.ai/jin/hanzo.sekai.plan.v1.schema.json",
+  "title": "Hanzo Sekai 1 Active Inference Short-Hops Plan (v1)",
+  "description": "Simulation-only multi-hop active inference plan envelope produced by Sekai 1 over Jin 2 bounded latent dynamics and ShortHopsGraph feasibility gating. Plans are diagnostic proposals, never route overrides or verified executions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model_id",
+    "dynamics_model_id",
+    "scope",
+    "outcome",
+    "horizon_hops",
+    "waypoints",
+    "top_k_actions",
+    "total_free_energy",
+    "pragmatic_cost",
+    "epistemic_value",
+    "score_semantics",
+    "execution_verified",
+    "route_override"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "hanzo.sekai.plan.v1"
+    },
+    "model_id": {
+      "type": "string",
+      "const": "sekai-1"
+    },
+    "dynamics_model_id": {
+      "type": "string",
+      "const": "jin-2"
+    },
+    "bundle_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["development", "qualified"]
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "data_policy": {
+      "$ref": "#/$defs/data_policy"
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["plan", "abstain"]
+    },
+    "abstain_reason": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "horizon_hops": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64
+    },
+    "waypoints": {
+      "type": "array",
+      "maxItems": 65,
+      "items": {
+        "$ref": "#/$defs/waypoint"
+      }
+    },
+    "top_k_actions": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/planned_action"
+      }
+    },
+    "total_free_energy": {
+      "type": "number",
+      "description": "Expected free energy objective combining pragmatic latent goal cost and epistemic information value."
+    },
+    "pragmatic_cost": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Uncalibrated latent-space pragmatic cost toward the target state."
+    },
+    "epistemic_value": {
+      "type": "number",
+      "description": "Information-gain / uncertainty-reduction term over the sparse local belief graph."
+    },
+    "score_semantics": {
+      "type": "string",
+      "const": "latent_rmse_uncalibrated"
+    },
+    "execution_verified": {
+      "type": "boolean",
+      "const": false,
+      "description": "Epistemic safety invariant: simulation plans never authorize or verify tool execution."
+    },
+    "route_override": {
+      "type": "boolean",
+      "const": false,
+      "description": "Epistemic safety invariant: simulation plans never override routing decisions directly."
+    }
+  },
+  "if": {
+    "properties": {
+      "outcome": { "const": "plan" }
+    },
+    "required": ["outcome"]
+  },
+  "then": {
+    "properties": {
+      "horizon_hops": { "minimum": 1 },
+      "waypoints": { "minItems": 1 },
+      "top_k_actions": { "minItems": 1 }
+    }
+  },
+  "else": {
+    "properties": {
+      "horizon_hops": { "const": 0 },
+      "waypoints": { "maxItems": 0 },
+      "top_k_actions": { "maxItems": 0 }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["org_id", "project_id"],
+      "properties": {
+        "org_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "project_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "data_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "scope"],
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": ["synthetic", "public", "private"]
+        },
+        "scope": {
+          "oneOf": [
+            { "$ref": "#/$defs/scope" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "classification": { "const": "private" }
+        },
+        "required": ["classification"]
+      },
+      "then": {
+        "properties": {
+          "scope": { "$ref": "#/$defs/scope" }
+        }
+      }
+    },
+    "waypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hop", "node_id", "distance_to_goal"],
+      "properties": {
+        "hop": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 64
+        },
+        "node_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "distance_to_goal": {
+          "type": "number",
+          "minimum": 0
+        },
+        "free_energy": {
+          "type": "number"
+        },
+        "state_values": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4096,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "planned_action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action_id", "rank", "expected_free_energy"],
+      "properties": {
+        "action_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "not": {
+            "const": "__jin_abstain__"
+          }
+        },
+        "rank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "expected_free_energy": {
+          "type": "number"
+        },
+        "pragmatic_cost": {
+          "type": "number",
+          "minimum": 0
+        },
+        "epistemic_value": {
+          "type": "number"
+        },
+        "hop": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        }
+      }
+    }
+  }
+}
